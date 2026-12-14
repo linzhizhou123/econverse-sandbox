@@ -1,0 +1,36 @@
+/* ============ 全站无障碍 & 交互增强（UI/UX 规范 v3） ============ */
+/* 统一动效语言：标准缓动曲线 + 两档时长（微交互 150ms / 常规 250ms） */
+:root{
+  --ease-standard: cubic-bezier(.4,0,.2,1);
+  --dur-micro: 150ms;
+  --dur-normal: 250ms;
+}
+/* 键盘焦点环：金色，保证 Tab 导航可见 */
+:focus-visible{
+  outline:2px solid #d4af37 !important;
+  outline-offset:2px;
+  border-radius:3px;
+}
+/* 点击反馈统一在 150-250ms，且不产生布局抖动（transform/opacity） */
+a, button, [role="button"], .mode-card, .era-card, .country-card, .chip, .card, .tab, .stab{
+  cursor:pointer;
+}
+/* 标题与正文自然换行 */
+h1,h2,h3,h4,p,li,.title,.sub,.oneliner,.mode-desc,.card .cd{
+  text-wrap: pretty;
+}
+/* 尊重系统「减少动态」设置 */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+/* 触控设备：最小可点目标 ≥44px（仅小按钮放大命中区，不改变视觉尺寸） */
+@media (pointer: coarse){
+  button, .tab, .stab, .chip, .sa-dir, .sa-good, .pol-views button, .stance-chip{
+    min-height:44px;
+  }
+}

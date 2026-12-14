@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Econverse全球经济模拟沙盘 · 调研体验版</title>
+<style>
+  :root {
+    --bg: #05070d;
+    --panel: #0a0e18;
+    --card: #10141f;
+    --card2: #1a1f2e;
+    --border: rgba(212,175,55,0.14);
+    --border-strong: rgba(212,175,55,0.26);
+    --text: #f5f6f8;
+    --muted: #9ca3af;
+    --brand: #d4af37;
+    --brand-d: #8a6a12;
+    --gold: #d4af37;
+    --gold-l: #f5e6b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html { scroll-behavior: smooth; }
+  body {
+    min-height: 100vh;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #101728 0%, var(--bg) 60%) fixed;
+    color: var(--text);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── 顶栏 ── */
+  .sv-top {
+    position: sticky; top: 0; z-index: 50;
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 22px;
+    background: rgba(10,14,24,.92);
+    border-bottom: 1px solid var(--border-strong);
+    backdrop-filter: blur(8px);
+  }
+  .sv-brand { font-size: 15px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+  .sv-brand small { font-size: 11px; color: var(--gold); margin-left: 8px; font-weight: 400; letter-spacing: .12em; }
+  .sv-top .sv-sp { flex: 1; }
+  .sv-top .sv-dur { font-size: 11.5px; color: var(--muted); letter-spacing: .06em; white-space: nowrap; }
+  .sv-ghost {
+    padding: 6px 14px; font-size: 12px; font-family: inherit; cursor: pointer;
+    border-radius: 6px; border: 1px solid rgba(212,175,55,.45);
+    background: transparent; color: var(--gold); white-space: nowrap; transition: all .15s;
+  }
+  .sv-ghost:hover { background: rgba(212,175,55,.12); border-color: var(--gold); }
+
+  /* ── 布局 ── */
+  main { width: min(1080px, 100%); margin: 0 auto; padding: 20px 18px 150px; }
+
+  button {
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 4px;
+    padding: 6px 12px; cursor: pointer; font-size: 12px; color: var(--text);
+    transition: all .15s; font-family: inherit;
+  }
+  button:hover { border-color: var(--brand); }
+  .sv-primary {
+    background: var(--brand); border: 1px solid var(--brand); color: #1a1405;
+    font-weight: 700; border-radius: 6px; font-family: inherit; cursor: pointer;
+    transition: filter .15s; padding: 6px 14px; font-size: 12px;
+  }
+  .sv-primary:hover { filter: brightness(1.08); }
+
+  /* ── 卡片 ── */
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 18px 18px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.42);
+  }
+  .card h2 {
+    font-size: 15px; margin-bottom: 12px; color: var(--text);
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .card h2 .tag { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  /* ── 贸易福利分析（移植自新手村，去掉抽屉/重置/商品下拉） ── */
+  #wfDiagram svg { display: block; width: 100%; height: auto; }
+  .wf-sliderbar {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 12px 14px; border: 1px solid var(--border); border-radius: 6px;
+    background: rgba(255,255,255,.03);
+  }
+  .wf-lab { font-size: 12.5px; color: var(--muted); letter-spacing: .1em; white-space: nowrap; }
+  .wf-sliderbar input[type=range] {
+    flex: 1; min-width: 180px; max-width: 720px; height: 4px; border-radius: 2px;
+    -webkit-appearance: none; appearance: none; background: #22283a; outline: none; cursor: pointer;
+  }
+  .wf-sliderbar input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--gold); border: 2px solid #0a0e18; cursor: pointer;
+  }
+  .wf-sliderbar input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--gold); border: 2px solid #0a0e18; cursor: pointer;
+  }
+  .wf-rate {
+    font-family: Consolas, 'Courier New', monospace; font-size: 22px; font-weight: 600;
+    color: var(--gold); min-width: 76px; text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .wf-chartbox {
+    margin-top: 12px; background: #05070d; border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 6px 4px; min-height: 300px;
+  }
+  .wf-chartbox svg { width: 100%; height: auto; display: block; }
+  .wf-datastrip {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px;
+    margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border);
+  }
+  .wf-datastrip div { text-align: center; }
+  .wf-datastrip span { display: block; font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+  .wf-datastrip b {
+    display: block; margin-top: 4px; font-family: Consolas, 'Courier New', monospace;
+    font-size: 16px; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums;
+  }
+  .wf-datastrip b.hl { color: #f87171; }
+  .wf-datastrip b.zero { color: var(--muted); font-weight: 400; }
+  .wf-foot { margin: 12px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.9; }
+  .wf-foot b { color: #93c5fd; font-weight: 600; }
+
+  /* 模块自带的底部教学弹窗：本页不需要第二个重复入口（底栏 / 面板各有按钮） */
+  .tt-toast { display: none !important; }
+
+  /* ── 底部 07 引导条 ── */
+  #svGuide {
+    position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+    z-index: 100; width: min(1040px, 94vw);
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 14px;
+    background: rgba(10,14,24,.97);
+    border: 1px solid rgba(212,175,55,.5); border-radius: 14px;
+    box-shadow: 0 16px 44px rgba(0,0,0,.62);
+  }
+  .sv-av {
+    flex: none; width: 38px; height: 38px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #f0d688, #d4af37);
+    color: #1a1405; font-weight: 800; font-size: 13px; letter-spacing: .02em;
+    box-shadow: 0 0 0 2px rgba(212,175,55,.22);
+  }
+  .sv-talk { flex: 1; min-width: 0; }
+  .sv-hd { font-size: 10.5px; letter-spacing: .14em; color: var(--gold); margin-bottom: 2px; }
+  .sv-line { font-size: 13.5px; line-height: 1.7; color: var(--text); }
+  #svAct { flex: none; padding: 10px 18px; font-size: 13px; white-space: nowrap; }
+
+  /* ── 问卷页 ── */
+  #screenSurvey { display: flex; justify-content: center; padding-top: 4vh; }
+  .sv-end {
+    width: min(540px, 100%);
+    background: var(--panel); border: 1px solid rgba(212,175,55,.42); border-radius: 14px;
+    padding: 30px 30px 26px; text-align: center;
+    box-shadow: 0 22px 60px rgba(0,0,0,.55);
+  }
+  .sv-k { font-size: 11.5px; letter-spacing: .18em; color: var(--gold); margin-bottom: 9px; }
+  .sv-end h1 { margin: 0 0 6px; font-size: 22px; color: var(--gold-l); font-weight: 700; }
+  .sv-end .sv-lead { margin: 0; font-size: 13px; line-height: 1.8; color: #d7dbe3; }
+  .sv-qr {
+    display: block; width: 190px; max-width: 58vw; height: auto;
+    margin: 18px auto 0; border-radius: 8px;
+    box-shadow: 0 6px 22px rgba(0,0,0,.45);
+    border: 1px solid rgba(212,175,55,.35);
+  }
+  .qr-cap {
+    margin-top: 10px; font-size: 14px; font-weight: 600;
+    color: var(--gold-l); letter-spacing: .06em;
+  }
+  #btnSurveyDone { margin-top: 20px; padding: 11px 30px; font-size: 14px; }
+  .sv-alt { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .sv-alt a { color: #93c5fd; text-decoration: underline; text-underline-offset: 3px; }
+  .sv-alt a:hover { color: #bfdbfe; }
+  #svThanks { margin-top: 12px; font-size: 12.5px; color: var(--gold-l); min-height: 18px; }
+
+  /* ── 完整版弹窗 ── */
+  #svFullModal {
+    position: fixed; inset: 0; z-index: 300; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(3,5,10,.82); backdrop-filter: blur(4px);
+    padding: 18px;
+  }
+  #svFullModal.open { display: flex; }
+  #svFullModal .sm-box {
+    width: min(520px, 100%); background: #0a0e18;
+    border: 1px solid rgba(212,175,55,.5); border-radius: 14px;
+    padding: 28px 28px 24px; color: var(--text); text-align: center;
+    box-shadow: 0 24px 70px rgba(0,0,0,.65);
+  }
+  #svFullModal .sm-k { font-size: 11.5px; letter-spacing: .16em; color: var(--gold); margin-bottom: 8px; }
+  #svFullModal h3 { margin: 0 0 12px; font-size: 21px; color: var(--gold-l); }
+  #svFullModal p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.9; color: #d7dbe3; }
+  #svFullModal .acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+  #svFullModal .acts button { padding: 10px 20px; font-size: 13px; border-radius: 6px; }
+  #svFullModal .acts .ghost {
+    background: transparent; color: var(--gold); border: 1px solid rgba(212,175,55,.5);
+  }
+  #svFullModal .acts .ghost:hover { background: rgba(212,175,55,.1); }
+
+  @media (max-width: 720px) {
+    main { padding: 14px 10px 190px; }
+    .sv-top { padding: 9px 12px; }
+    .sv-brand { font-size: 13px; }
+    .sv-brand small { display: none; }
+    .sv-top .sv-dur { display: none; }
+    .card { padding: 12px 12px 14px; }
+    #svGuide { flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; bottom: 8px; }
+    .sv-talk { flex-basis: calc(100% - 50px); }
+    #svAct { width: 100%; }
+    .wf-rate { font-size: 19px; min-width: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="sv-top">
+  <div class="sv-brand">Econverse 全球经济模拟沙盘 <small>调研体验版</small></div>
+  <span class="sv-sp"></span>
+  <span class="sv-dur">约 3 分钟</span>
+  <button id="btnFinishTop" class="sv-ghost" type="button">完成体验</button>
+</header>
+
+<main id="svApp">
+  <!-- ① 体验：关税 · 哈伯格三角（与自由沙盘 / 答辩页同款控件，零改写复用） -->
+  <section id="screenLab">
+    <div class="card" id="card-policy-welfare">
+      <h2>⚖️ 贸易福利分析 · 哈伯格三角 <span class="tag">调研体验版</span></h2>
+
+      <div class="wf-sliderbar">
+        <span class="wf-lab">关税税率</span>
+        <input id="polTariff" type="range" min="0" max="0.5" step="0.01" value="0" aria-label="关税税率">
+        <span class="wf-rate" id="polTariffV">0%</span>
+      </div>
+
+      <div class="wf-chartbox" id="wfDiagram"></div>
+
+      <div class="wf-datastrip">
+        <div><span>世界价 Pw</span><b id="wfPw">—</b></div>
+        <div><span>国内价 Pt</span><b id="wfPd">—</b></div>
+        <div><span>进口量</span><b id="wfM">—</b></div>
+        <div><span>政府收入</span><b id="wfGov">—</b></div>
+        <div><span>无谓损失</span><b id="wfDwl">—</b></div>
+        <div><span>消费者剩余</span><b id="wfCs">—</b></div>
+      </div>
+
+      <p class="wf-foot">
+        拖动关税滑块 → 图表<b>实时重绘</b>；点右侧<b>查看分步教学</b>，
+        基于当前这张图逐线看懂哈伯格三角（需求曲线 → 本土供给 → 自由贸易均衡 → 税后价格线 → 差额区域 → 哈伯格三角）。
+      </p>
+    </div>
+  </section>
+
+  <!-- ② 问卷：扫码填写 -->
+  <section id="screenSurvey" hidden>
+    <div class="sv-end">
+      <div class="sv-k">体验完成 · 谢谢参与</div>
+      <h1>请填写用户体验问卷</h1>
+      <p class="sv-lead">你的回答会直接决定我们下一步怎么改。</p>
+      <img class="sv-qr" src="问卷二维码.png" alt="用户体验问卷二维码">
+      <div class="qr-cap">手机扫码填写用户体验问卷</div>
+      <div>
+        <button id="btnSurveyDone" class="sv-primary" type="button">我已填完问卷，确定</button>
+      </div>
+      <div class="sv-alt">不方便扫码？<a href="https://v.wjx.cn/vm/mPit5k6.aspx" target="_blank" rel="noopener">在电脑上填写</a></div>
+      <div id="svThanks" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 底部 07 引导条（只在体验页出现） -->
+<div id="svGuide" role="status">
+  <div class="sv-av">07</div>
+  <div class="sv-talk">
+    <div class="sv-hd">智能助手 07</div>
+    <div class="sv-line" id="svLine"></div>
+  </div>
+  <button id="svAct" class="sv-primary" type="button" hidden></button>
+</div>
+
+<!-- 完整版导流弹窗 -->
+<div id="svFullModal" role="dialog" aria-modal="true" aria-labelledby="svFullTitle">
+  <div class="sm-box">
+    <div class="sm-k">最后一步</div>
+    <h3 id="svFullTitle">要不要体验完整版产品？</h3>
+    <p>真实体验视频中的功能，亲手操作完整版沙盘，了解经济学的魅力。</p>
+    <p style="font-size:12px;color:#9ca3af;">完整版包含：新手村 · 自由沙盘 · 现象实验室 · 课堂对战 · 复盘报告</p>
+    <div class="acts">
+      <button class="sv-primary" id="fullYes" type="button">确定，进入完整版</button>
+      <button class="ghost" id="fullNo" type="button">暂不，谢谢</button>
+    </div>
+  </div>
+</div>
+
+<!-- 仅加载关税福利模型必需模块（不加载 engine / story / main / assistant 等大模块） -->
+<script src="js/engine/rng.js"></script>
+<script src="js/engine/ledger.js"></script>
+<script src="js/engine/firm.js"></script>
+<script src="js/engine/market.js"></script>
+<script src="js/engine/ai.js"></script>
+<script src="js/engine/bank.js"></script>
+<script src="js/engine/macro.js"></script>
+<script src="js/engine/world.js"></script>
+<script src="js/engine/policy.js"></script>
+<script src="js/engine/tariff-teach.js"></script>
+<script src="js/ui/tariff-teach-ui.js"></script>
+<script src="survey.js"></script>
+</body>
+</html>

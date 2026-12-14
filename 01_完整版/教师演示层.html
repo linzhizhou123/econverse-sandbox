@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Econverse全球经济模拟沙盘 · 教师演示层（第 3 档）</title>
+<style>
+  :root {
+    /* 深色策略风（《UI风格规范 v1》变量，与 自由沙盘.html 同源） */
+    --bg: #05070d; --panel: #0a0e18; --card: #10141f; --card2: #1a1f2e;
+    --border: rgba(212,175,55,0.14); --border-strong: rgba(212,175,55,0.26);
+    --text: #f5f6f8; --muted: #9ca3af;
+    --brand: #d4af37; --brand-d: #8a6a12; --green-l: #7fd17f;
+    --gold: #d4af37; --gold-l: #f5e6b8;
+    --red: #ff8a80; --red-d: #5c1d1d; --blue: #5b8dc9;
+    --up: #dc2626; --down: #059669; --warn: #d97706;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 14px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  button, select, input {
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 4px;
+    padding: 6px 10px; color: var(--text); font-size: 13px; cursor: pointer; font-family: inherit;
+  }
+  button:hover { border-color: var(--brand); color: var(--green-l); }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #1a1405; font-weight: 600; }
+  button.primary:hover { background: var(--brand-d); color: #fff; }
+
+  /* ============ 顶部课堂控制台 ============ */
+  .console {
+    flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    padding: 10px 18px; background: var(--panel); border-bottom: 1px solid var(--border-strong);
+    box-shadow: 0 2px 12px rgba(0,0,0,.4); z-index: 30;
+  }
+  .console .brand { font-size: 15px; font-weight: 700; letter-spacing: .04em; margin-right: 6px; }
+  .console .brand small { font-size: 10.5px; color: var(--gold); font-weight: 400; letter-spacing: .1em; }
+  .console .grp { display: flex; align-items: center; gap: 5px; }
+  .console label { font-size: 11px; color: var(--muted); }
+  .console input[type=number] { width: 70px; }
+  .console select { min-width: 96px; }
+  .console .spacer { flex: 1; }
+  .cons-badge { font-size: 12px; padding: 3px 10px; border-radius: 10px; border: 1px solid var(--border-strong); }
+  .cons-badge.ok { color: var(--green-l); border-color: rgba(5,150,105,.5); }
+  .cons-badge.bad { color: var(--red); border-color: rgba(220,38,38,.6); }
+
+  /* ============ 投影视图（大字） ============ */
+  .projector { flex: 1 1 auto; display: flex; min-height: 0; gap: 12px; padding: 14px 18px; }
+  .proj-main { flex: 1 1 auto; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .proj-side { flex: 0 0 300px; display: flex; flex-direction: column; gap: 12px; }
+
+  .kpis {
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 10px 14px;
+  }
+  .kpi { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kpi .k { font-size: 12px; color: var(--muted); font-weight: 400; margin-right: 6px; letter-spacing: .05em; }
+  .kpi.gold { color: var(--gold); }
+  .kpi.green { color: var(--green-l); }
+  .kpi.red { color: var(--red); }
+  .kpi.blue { color: var(--blue); }
+
+  .chart-grid { flex: 1 1 auto; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; min-height: 0; }
+  .chart-grid canvas {
+    width: 100%; height: 100%; min-height: 120px; background: rgba(10,14,24,.55);
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+
+  .side-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px;
+    overflow-y: auto; flex: 1 1 0; min-height: 0;
+  }
+  .side-card h3 { font-size: 13px; color: var(--gold); letter-spacing: .1em; margin-bottom: 8px; }
+  .ev-row { font-size: 17px; line-height: 1.6; color: var(--text); padding: 3px 0; border-bottom: 1px dashed var(--border); }
+  .ev-row .ev-day { color: var(--gold); font-size: 13px; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  .ev-row.muted { color: var(--muted); border: none; }
+  .c-block { font-size: 16px; line-height: 1.7; padding: 5px 0; border-bottom: 1px dashed var(--border); }
+  .c-block .c-k { display: inline-block; font-size: 11px; color: #1a1a1a; background: var(--gold); border-radius: 4px; padding: 1px 6px; margin-right: 8px; font-weight: 700; }
+  .c-block:last-child { border: none; }
+
+  /* ============ 讲稿面板（实时讲解词） ============ */
+  #lectureCard { flex: 1.35 1 0; }
+  .lecture-now { background: rgba(212,175,55,.08); border: 1px solid rgba(212,175,55,.45); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; }
+  .lecture-now .lt { font-size: 13.5px; color: var(--gold-l); font-weight: 600; margin-bottom: 5px; }
+  .lecture-now .lr { font-size: 13px; line-height: 1.6; margin: 4px 0; color: var(--text); }
+  .lecture-now .lk { font-size: 11px; color: var(--gold); margin-right: 5px; letter-spacing: .05em; }
+  .lp-chip { display: block; width: 100%; text-align: left; font-size: 12.5px; padding: 5px 9px; margin: 3px 0; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; font-family: inherit; }
+  .lp-chip:hover { border-color: var(--gold); color: var(--text); }
+  .lp-chip.past { color: var(--text); }
+  .lp-chip.cur { background: rgba(212,175,55,.18); border-color: var(--gold); color: var(--gold-l); font-weight: 600; }
+  .lp-chip.future { opacity: .45; }
+  .lp-chip .ld { color: var(--gold); font-size: 11px; margin-right: 6px; font-variant-numeric: tabular-nums; }
+
+  /* ============ 上课流程引导卡 ============ */
+  #guideCard { flex: 0 0 auto; background: rgba(212,175,55,.07); border: 1px solid rgba(212,175,55,.35); }
+  #guideCard h3 { color: var(--green-l); }
+  .guide-step { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 12.5px; line-height: 1.55; color: var(--text); }
+  .guide-step .gsn { flex-shrink: 0; width: 18px; height: 18px; border-radius: 50%; background: rgba(212,175,55,.22); border: 1px solid rgba(212,175,55,.6); color: var(--gold); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px; }
+  .guide-step b { color: var(--gold-l); }
+  .guide-step .kbd { display: inline-block; font-size: 11px; color: var(--gold); border: 1px solid rgba(212,175,55,.4); border-radius: 3px; padding: 0 5px; margin: 0 2px; }
+  #guideHint { font-size: 11.5px; color: var(--muted); margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+  #guideHint.ok { color: var(--green-l); }
+
+  /* 书签备注金条 */
+  #bookmarkNote {
+    font-size: 24px; color: var(--gold-l); background: rgba(212,175,55,.12);
+    border: 1px solid rgba(212,175,55,.5); border-radius: 6px;
+    padding: 8px 16px; margin-bottom: 10px; display: none;
+  }
+
+  /* ============ 底部时间轴 + 书签 ============ */
+  .timeline-bar {
+    flex: 0 0 auto; display: flex; gap: 12px; align-items: center;
+    padding: 10px 18px; background: var(--panel); border-top: 1px solid var(--border-strong);
+  }
+  #timeline { flex: 1 1 auto; display: flex; gap: 1px; align-items: center; overflow-x: auto; padding: 4px 0; }
+  .tl-pos { cursor: pointer; font-size: 13px; color: var(--muted); line-height: 1; padding: 2px; user-select: none; }
+  .tl-pos.cur { color: #fff; background: var(--brand); border-radius: 2px; }
+  .bm-input { display: flex; gap: 6px; align-items: center; }
+  .bm-input input { width: 150px; }
+  #bookmarkList { flex: 0 0 auto; display: flex; gap: 6px; }
+  .bm-chip { font-size: 11px; color: var(--gold); border: 1px solid rgba(212,175,55,.4); border-radius: 10px; padding: 2px 8px; cursor: pointer; }
+  .bm-chip:hover { background: rgba(212,175,55,.15); }
+</style>
+
+<link rel="stylesheet" href="_a11y.css">
+</head>
+<body>
+
+<!-- ============ 顶部课堂控制台 ============ -->
+<div class="console">
+  <div class="brand">📽 教师演示层 <small>第 3 档 · 投影控制台</small></div>
+  <div class="grp">
+    <label>种子</label>
+    <input type="number" id="seedInput" value="42" min="1" max="99999">
+    <button id="seedRandom" title="随机种子">🎲</button>
+  </div>
+  <div class="grp">
+    <label>步长</label>
+    <select id="stepSize">
+      <option value="1">1 天</option>
+      <option value="5">5 天</option>
+      <option value="10" selected>10 天</option>
+      <option value="30">30 天</option>
+    </select>
+  </div>
+  <div class="grp">
+    <button id="btnBack" title="回退一步">⏪</button>
+    <button id="btnPlay" class="primary" title="播放 / 暂停">▶ 播放</button>
+    <button id="btnFast" title="快进 30 天">⏩ 30天</button>
+    <button id="btnReset" title="重置世界（当前种子）">⟲ 重置</button>
+  </div>
+  <div class="grp">
+    <label>剧本</label>
+    <select id="scriptSelect"></select>
+    <button id="btnLoadScript" class="primary">加载</button>
+  </div>
+  <div class="spacer"></div>
+  <div class="cons-badge ok" id="consBadge">守恒 ✓</div>
+  <button id="btnExport" title="导出 CSV + PNG + md 讲义包">⬇ 导出讲义</button>
+  <button id="btnLab" title="打开现象实验室（24 个经济现象非黑盒一键演示）">🧪 现象实验室</button>
+  <button id="btnArena" class="primary" title="全班分四组（高价/低价/扩产/保守）由 AI 对打，四屏实时对照，可随时暂停讲解">⚔ 课堂对战</button>
+</div>
+
+<!-- ============ 投影视图 ============ -->
+<div class="projector">
+  <div class="proj-main">
+    <div class="kpis">
+      <span class="kpi blue"><span class="k">天数</span><span id="bigDay">第 0 天</span></span>
+      <span class="kpi gold"><span class="k">阶段</span><span id="bigPhase">复苏</span></span>
+      <span class="kpi green"><span class="k">货币</span><span id="bigM">M 0</span></span>
+      <span class="kpi gold"><span class="k">物价</span><span id="bigCpi">CPI 100</span></span>
+      <span class="kpi red"><span class="k">失业</span><span id="bigUnemp">失业 0%</span></span>
+      <span class="kpi blue"><span class="k">基尼</span><span id="bigGini">基尼 0</span></span>
+    </div>
+    <div id="bookmarkNote"></div>
+    <div class="chart-grid">
+      <canvas id="chartPI"></canvas>
+      <canvas id="chartM"></canvas>
+      <canvas id="chartUnemp"></canvas>
+      <canvas id="chartCash"></canvas>
+    </div>
+  </div>
+  <div class="proj-side">
+    <div class="side-card" id="guideCard">
+      <h3>💡 上课流程 <span style="color:var(--muted);font-weight:400;font-size:11px">照做就行</span></h3>
+      <div class="guide-step"><span class="gsn">1</span><span>顶部选一个<b>剧本</b>，点<b>「加载」</b>（种子自动填好）</span></div>
+      <div class="guide-step"><span class="gsn">2</span><span>点<b>「▶ 播放」</b>逐日推进，或<span class="kbd">⏩ 30天</span>快进</span></div>
+      <div class="guide-step"><span class="gsn">3</span><span>右侧<b>「📖 讲稿」</b>自动翻页——念<b>现象 → 机制 → 提问</b></span></div>
+      <div class="guide-step"><span class="gsn">4</span><span>想换一批「运气」？点<b>🎲</b>换种子；同剧本可复现</span></div>
+      <div class="guide-step"><span class="gsn">5</span><span>下课点<b>「⬇ 导出讲义」</b>，md 即完整教案，可发学生</span></div>
+      <div id="guideHint">待办：先在上方选剧本，然后点「加载」。</div>
+    </div>
+    <div class="side-card" id="lectureCard" style="display:none">
+      <h3>📖 讲稿 <span style="color:var(--muted);font-weight:400;font-size:11px">推进到对应天数自动翻页</span></h3>
+      <div id="lectureNow"></div>
+      <div id="lectureList"></div>
+    </div>
+    <div class="side-card">
+      <h3>📢 事件流</h3>
+      <div id="bigEvents"><div class="ev-row muted">推进后显示</div></div>
+    </div>
+    <div class="side-card">
+      <h3>🔗 经济因果链</h3>
+      <div id="bigCausal"><div class="ev-row muted">推进后显示</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 底部时间轴 + 书签 ============ -->
+<div class="timeline-bar">
+  <div id="timeline"></div>
+  <div class="bm-input">
+    <input type="text" id="bookmarkInput" placeholder="书签备注">
+    <button id="btnBookmark">＋ 打书签</button>
+  </div>
+  <div id="bookmarkList"></div>
+</div>
+
+<!-- ============ 引擎（与 自由沙盘.html 相同顺序） ============ -->
+<script src="js/engine/rng.js"></script>
+<script src="js/engine/ledger.js"></script>
+<script src="js/engine/firm.js"></script>
+<script src="js/engine/market.js"></script>
+<script src="js/engine/ai.js"></script>
+<script src="js/engine/bank.js"></script>
+<script src="js/engine/macro.js"></script>
+<script src="js/engine/world.js"></script>
+<script src="js/engine/policy.js"></script>
+<script src="js/engine/finance.js"></script>
+<script src="js/engine/crisis.js"></script>
+<script src="js/engine/theory.js"></script>
+<script src="js/engine/review.js"></script>
+<script src="js/engine/engine.js"></script>
+<script src="js/engine/decision-log.js"></script>
+<script src="js/scenario/story.js"></script>
+<script src="js/engine/save-system.js"></script>
+<!-- 演示层控制器 -->
+<script src="js/demo/demo-scripts.js"></script>
+<script src="js/demo/demo-controller.js"></script>
+<script src="js/demo/demo-projector.js"></script>
+<script src="js/demo/demo-export.js"></script>
+<script>
+/* 演示层接线：控制器 + 投影 + 按钮 + 自动存档 */
+window.__MODE_ID = 'demo';
+
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+
+  // 剧本下拉
+  const scriptSel = $('scriptSelect');
+  (GP.DEMO_SCRIPTS || []).forEach(sc => {
+    const o = document.createElement('option');
+    o.value = sc.id; o.textContent = sc.title + ' · ' + sc.desc;
+    scriptSel.appendChild(o);
+  });
+
+  const ctrl = new GP.DemoController({
+    onRender(c) { GP.demoRenderFrame(c); },
+    onRenderFrame(c, idx) { GP.demoRenderFrame(c, idx); },
+    onSeek(idx) { ctrl.seekToFrame(idx); },
+  });
+
+  // 按钮
+  $('seedRandom').onclick = () => {
+    const s = Math.floor(Math.random() * 99999) + 1;
+    $('seedInput').value = s;
+    ctrl.scriptId = null;
+    ctrl.reset(s);
+    ctrl.render();
+  };
+  $('btnReset').onclick = () => {
+    ctrl.scriptId = null;
+    ctrl.reset(Number($('seedInput').value) || 42);
+    ctrl.render();
+    const gh = $('guideHint');
+    if (gh) { gh.innerHTML = '待办：先在上方选剧本，然后点「加载」。'; gh.className = ''; }
+  };
+  $('btnBack').onclick = () => ctrl.back();
+  $('btnPlay').onclick = () => {
+    const playing = ctrl.togglePlay();
+    $('btnPlay').textContent = playing ? '⏸ 暂停' : '▶ 播放';
+  };
+  $('btnFast').onclick = () => {
+    const before = ctrl.history.length ? ctrl.history[ctrl.history.length - 1].day : 0;
+    ctrl.fast();
+    const sc = ctrl.currentScript();
+    const pts = (sc && sc.sp) || [];
+    const now = ctrl.history.length ? ctrl.history[ctrl.history.length - 1].day : 0;
+    const passed = pts.filter(p => p.atDay > before && p.atDay <= now);
+    toast(passed.length
+      ? '⏩ 经过 ' + passed.length + ' 个讲稿点：' + passed.map(p => 'D' + p.atDay + ' ' + p.title).join(' · ')
+      : '⏩ 快进 30 天（第 ' + now + ' 天）');
+  };
+  $('stepSize').onchange = (e) => { ctrl.stepSize = Number(e.target.value); };
+  $('btnLoadScript').onclick = () => {
+    const sc = ctrl.loadScript(scriptSel.value);
+    if (sc) {
+      $('seedInput').value = ctrl.seed;
+      toast('已加载剧本「' + sc.title + '」（种子 ' + ctrl.seed + ' · 建议推进 ' + sc.days + ' 天 · 讲稿 ' + (sc.sp ? sc.sp.length : 0) + ' 个讲解点，推进到对应天数自动出现）');
+      const gh = $('guideHint');
+      if (gh) { gh.innerHTML = '✓ 已加载《' + sc.title + '》→ 点「▶ 播放」，讲稿会跟着翻页。'; gh.className = 'ok'; }
+    }
+  };
+  // 深链：现象实验室跳转过来时自动加载对应剧本（?script=<id>）
+  (function () {
+    const _qs = new URLSearchParams(location.search);
+    const _sc = _qs.get('script');
+    if (_sc && (GP.DEMO_SCRIPTS || []).some(s => s.id === _sc)) {
+      scriptSel.value = _sc;
+      const sc = ctrl.loadScript(_sc);
+      if (sc) {
+        toast('已按链接加载剧本「' + sc.title + '」（种子 ' + ctrl.seed + '）');
+        const gh = $('guideHint');
+        if (gh) { gh.innerHTML = '✓ 已加载《' + sc.title + '》→ 点「▶ 播放」，讲稿会跟着翻页。'; gh.className = 'ok'; }
+      }
+    }
+  })();
+  $('btnExport').onclick = () => { GP.demoExportHandout(ctrl); toast('已导出讲义包（CSV + 4 PNG + md）'); };
+  $('btnLab').onclick = () => { location.href = '现象实验室.html'; };
+  $('btnArena').onclick = () => { location.href = '课堂对战.html'; };
+  $('btnBookmark').onclick = () => {
+    const note = $('bookmarkInput').value.trim();
+    ctrl.addBookmark(note);
+    $('bookmarkInput').value = '';
+    renderBookmarkList();
+    ctrl.render();
+  };
+
+  function renderBookmarkList() {
+    const box = $('bookmarkList');
+    box.innerHTML = ctrl.bookmarks.map((b, i) =>
+      '<span class="bm-chip" data-i="' + i + '" title="' + b.note + '">D' + b.day + ' ' + (b.note || '').slice(0, 10) + ' ✕</span>'
+    ).join('');
+    box.querySelectorAll('.bm-chip').forEach(el => {
+      el.addEventListener('click', (e) => {
+        const idx = Number(el.dataset.i);
+        if (e.target === el && el.textContent.includes('✕')) { ctrl.bookmarks.splice(idx, 1); renderBookmarkList(); return; }
+        // 跳转到书签日（按 day 找最近帧）
+        const day = ctrl.bookmarks[idx].day;
+        const f = ctrl.history.findIndex(h => h.day === day);
+        if (f >= 0) ctrl.seekToFrame(f);
+      });
+    });
+  }
+
+  function toast(msg) {
+    let t = $('demoToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'demoToast';
+      t.style.cssText = 'position:fixed;bottom:64px;left:50%;transform:translateX(-50%);z-index:400;background:#1f2937;color:#fff;padding:8px 18px;border-radius:18px;font-size:13px;border:1px solid rgba(255,255,255,.16);opacity:0;transition:opacity .25s;';
+      document.body.appendChild(t);
+    }
+    t.textContent = msg;
+    t.style.opacity = '.92';
+    clearTimeout(t._h);
+    t._h = setTimeout(() => { t.style.opacity = '0'; }, 2600);
+  }
+
+  // 自动存档（切档前由 mode-switch 调用）
+  window.__autosave = () => {
+    try {
+      localStorage.setItem('gp_demo_autosave', JSON.stringify(ctrl.serialize()));
+      localStorage.setItem('gp_last_mode', 'demo');
+    } catch (e) { /* 忽略 */ }
+  };
+  // 进入时检测自动存档并提示恢复
+  window.__restoreHint = (showBar) => {
+    try {
+      const d = JSON.parse(localStorage.getItem('gp_demo_autosave') || 'null');
+      if (!d || !d.seed) return;
+      showBar('检测到上次教师演示进度（种子 ' + d.seed + ' · 第 ' + (d.day || 0) + ' 天）',
+        () => {
+          ctrl.reset(d.seed);
+          ctrl.history = (d.frames || []).slice();
+          ctrl.bookmarks = (d.bookmarks || []).slice();
+          ctrl.scriptId = d.scriptId || null;
+          if (ctrl.scriptId) scriptSel.value = ctrl.scriptId;
+          renderBookmarkList();
+          ctrl.render();
+          toast('已恢复上次演示进度');
+        });
+    } catch (e) { /* 忽略 */ }
+  };
+
+  ctrl.render();
+})();
+</script>
+<script src="js/ui/mode-switch.js"></script>
+<script src="js/ui/demo-badge.js"></script>
+</body>
+</html>

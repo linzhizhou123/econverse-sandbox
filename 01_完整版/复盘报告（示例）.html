@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>复盘报告 · Econverse全球经济模拟沙盘</title>
+<style>
+  :root {
+    --bg: #05070d; --panel: #0a0e18; --card: #10141f; --card2: #1a1f2e;
+    --border: rgba(212,175,55,.14); --border-strong: rgba(212,175,55,.26);
+    --text: #f5f6f8; --muted: #9ca3af; --gold: #d4af37; --gold-l: #f5e6b8;
+    --serif: "Noto Serif SC", "Songti SC", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif; }
+
+  .topbar { display: flex; align-items: center; gap: 12px; padding: 14px 22px;
+    background: var(--panel); border-bottom: 1px solid var(--border-strong); }
+  .brand { font-family: var(--serif); font-size: 18px; color: var(--gold-l); letter-spacing: .06em; }
+  .brand-sub { font-size: 11px; color: var(--gold); margin-left: 8px; letter-spacing: .12em; }
+  .topbar .back { margin-left: auto; font-size: 12px; color: var(--gold); text-decoration: none;
+    border: 1px solid var(--gold); border-radius: 4px; padding: 6px 14px; }
+  .topbar .back:hover { background: rgba(212,175,55,.12); }
+
+  .wrap { max-width: 860px; margin: 22px auto 60px; padding: 0 16px; }
+  .sample-note { font-size: 12.5px; line-height: 1.7; color: var(--muted);
+    background: var(--card); border: 1px dashed rgba(212,175,55,.45); border-radius: 6px;
+    padding: 10px 14px; margin-bottom: 18px; }
+  .sample-note b { color: var(--gold); }
+
+  /* ===== 复用游戏内复盘抽屉样式（部件④） ===== */
+  .rv-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .rv-head h2 { font-size: 19px; margin: 0; }
+  .rv-tag { font-size: 12px; color: var(--muted); }
+  .rv-actions { margin-left: auto; display: flex; gap: 8px; }
+  .rv-actions button { font-size: 12px; color: var(--text); background: var(--card);
+    border: 1px solid var(--border-strong); border-radius: 4px; padding: 6px 12px; cursor: pointer; }
+  .rv-actions button:hover { border-color: var(--gold); }
+  .rv-body { display: flex; flex-direction: column; gap: 16px; }
+  .rv-sec { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+  .rv-sec h3 { font-size: 13px; color: var(--gold); letter-spacing: .08em; margin: 0 0 8px; }
+  .rv-phases { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 12px; }
+  .rv-phase { background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: 3px 10px; color: var(--muted); }
+  .rv-phase i { font-style: normal; color: var(--gold); margin-left: 4px; font-size: 10px; }
+  .rv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .rv-table th { text-align: left; color: var(--muted); font-weight: 400; padding: 4px 8px;
+    border-bottom: 1px solid var(--border-strong); }
+  .rv-table td { padding: 7px 8px; border-bottom: 1px dashed var(--border); vertical-align: top; }
+  .rv-table .rv-book { color: var(--gold); font-size: 11px; }
+  .rv-table .rv-ev { color: var(--muted); }
+  .rv-milestones { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rv-milestone { font-size: 12px; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 4px; padding: 3px 9px; }
+  .rv-stats span { display: inline-block; margin: 3px 8px 3px 0; font-size: 12px; color: var(--muted); }
+</style>
+
+<link rel="stylesheet" href="_a11y.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="brand">Econverse <span class="brand-sub">全球经济模拟沙盘</span></span>
+    <a class="back" href="index.html">← 返回开场</a>
+  </header>
+
+  <div class="wrap">
+    <div class="sample-note">
+      📌 这是一份<b>示例复盘（样板）</b>。它展示了一份真实对局的复盘长什么样：宏观阶段、决策对应了课本哪条理论、关键转折与经营统计。
+      去 <b>自由沙盘</b> 玩一局，系统会自动生成属于你自己的真实复盘。
+    </div>
+
+    <div class="rv-head">
+      <h2>📊 复盘报告 <span class="rv-tag">第 180 天 · 现金 ¥2,450,000 · 市占 12.3%</span></h2>
+      <div class="rv-actions">
+        <button id="rvExport">⬇ 导出 CSV</button>
+        <a id="rvClose" href="index.html" style="font-size:12px;color:var(--text);background:var(--card);border:1px solid var(--border-strong);border-radius:4px;padding:6px 12px;text-decoration:none;">✕ 关闭</a>
+      </div>
+    </div>
+
+    <div class="rv-body">
+      <section class="rv-sec">
+        <h3>宏观阶段轨迹</h3>
+        <div class="rv-phases">
+          <span class="rv-phase">萌芽期<i>D1</i></span> →
+          <span class="rv-phase">扩张期<i>D40</i></span> →
+          <span class="rv-phase">过热期<i>D80</i></span> →
+          <span class="rv-phase">调控期<i>D120</i></span> →
+          <span class="rv-phase">平稳期<i>D160</i></span> →
+          <span class="rv-phase">登顶期<i>D180</i></span>
+        </div>
+      </section>
+
+      <section class="rv-sec">
+        <h3>决策 × 理论对照（我的哪个操作对应课本哪条）</h3>
+        <table class="rv-table">
+          <thead><tr><th>天</th><th>理论（出处）</th><th>对应决策</th><th>现象解释</th></tr></thead>
+          <tbody>
+            <tr><td>D12</td><td><b>国富论</b><br><span class="rv-book">亚当·斯密 · 分工理论</span></td>
+              <td>把面包产线拆成揉面 / 烘烤 / 包装三岗，专人专职</td>
+              <td class="rv-ev">分工深化使单位人工产出提升约 40%</td></tr>
+            <tr><td>D35</td><td><b>货币金融学</b><br><span class="rv-book">信贷渠道</span></td>
+              <td>向银行贷款 ¥50 万用于扩产与开店</td>
+              <td class="rv-ev">信贷扩张在需求上行期放大了资产增速</td></tr>
+            <tr><td>D58</td><td><b>宏观经济学</b><br><span class="rv-book">通胀传导</span></td>
+              <td>原料涨价前提前锁价，囤 3 个月用量</td>
+              <td class="rv-ev">锁定成本，规避了中段通胀对毛利的侵蚀</td></tr>
+            <tr><td>D90</td><td><b>国际贸易</b><br><span class="rv-book">比较优势</span></td>
+              <td>出口面包到邻国，进口低价小麦</td>
+              <td class="rv-ev">用比较优势换来更低原料成本与新增海外市场</td></tr>
+            <tr><td>D130</td><td><b>公司理财</b><br><span class="rv-book">资本结构</span></td>
+              <td>推动 IPO 募资 ¥800 万</td>
+              <td class="rv-ev">优化资本结构，降低负债率同时获得扩张弹药</td></tr>
+            <tr><td>D160</td><td><b>战略管理</b><br><span class="rv-book">并购整合</span></td>
+              <td>收购同城竞品「麦香」</td>
+              <td class="rv-ev">横向并购快速抬升市占率至区域第一</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="rv-sec">
+        <h3>关键转折点</h3>
+        <div class="rv-milestones">
+          <span class="rv-milestone">D30 · 开出第 5 家分店</span>
+          <span class="rv-milestone">D80 · 单月营收首破百万</span>
+          <span class="rv-milestone">D130 · 成功 IPO</span>
+          <span class="rv-milestone">D170 · 市占率登顶区域第一</span>
+        </div>
+      </section>
+
+      <section class="rv-sec rv-stats">
+        <h3>经营统计</h3>
+        <span>累计借贷 ¥1,300,000</span><span>累计还贷 ¥450,000</span>
+        <span>累计出口 86</span><span>累计进口 120</span>
+        <span>开分店 9</span><span>建设施 4</span>
+        <span>上市 1</span><span>并购 1</span>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('rvExport').onclick = function () {
+      var rows = [
+        ['天', '理论（出处）', '对应决策', '现象解释'],
+        ['D12', '国富论·亚当·斯密·分工理论', '把面包产线拆成揉面/烘烤/包装三岗，专人专职', '分工深化使单位人工产出提升约 40%'],
+        ['D35', '货币金融学·信贷渠道', '向银行贷款 ¥50 万用于扩产与开店', '信贷扩张在需求上行期放大了资产增速'],
+        ['D58', '宏观经济学·通胀传导', '原料涨价前提前锁价，囤 3 个月用量', '锁定成本，规避了中段通胀对毛利的侵蚀'],
+        ['D90', '国际贸易·比较优势', '出口面包到邻国，进口低价小麦', '用比较优势换来更低原料成本与新增海外市场'],
+        ['D130', '公司理财·资本结构', '推动 IPO 募资 ¥800 万', '优化资本结构，降低负债率同时获得扩张弹药'],
+        ['D160', '战略管理·并购整合', '收购同城竞品「麦香」', '横向并购快速抬升市占率至区域第一']
+      ];
+      var csv = '﻿' + rows.map(function (r) {
+        return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+      }).join('\n');
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = 'Econverse全球经济模拟沙盘-示例复盘报告-Day180.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+    };
+  </script>
+</body>
+</html>

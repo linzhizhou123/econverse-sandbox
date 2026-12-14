@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课堂对战 · 四策略实时对照 | Econverse全球经济模拟沙盘</title>
+<style>
+  :root {
+    --bg: #05070d;
+    --panel: #0a0e18;
+    --card: #10141f;
+    --card2: #1a1f2e;
+    --border: rgba(212,175,55,0.14);
+    --border-strong: rgba(212,175,55,0.26);
+    --text: #f5f6f8;
+    --muted: #9ca3af;
+    --brand: #d4af37;
+    --brand-d: #8a6a12;
+    --gold-l: #f5e6b8;
+    --red: #ff8a80;
+    --blue: #5b8dc9;
+    --up: #dc2626;      /* 涨·盈利 = 红 */
+    --down: #059669;    /* 跌·亏损 = 绿 */
+    --warn: #d97706;
+    --ok: #059669;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "PingFang SC","Microsoft YaHei",-apple-system,sans-serif;
+    font-size: 14px; line-height: 1.6;
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3, h4, p { text-wrap: pretty; }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 16px 14px 40px; }
+
+  /* ── 顶栏 ── */
+  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .top h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: .02em; }
+  .top h1 span { color: var(--brand); }
+  .sub { font-size: 12px; color: var(--muted); }
+  .back {
+    display: inline-block; padding: 6px 12px; font-size: 12px; color: var(--muted);
+    border: 1px solid var(--border-strong); border-radius: 4px; text-decoration: none;
+  }
+  .back:hover { color: var(--brand); border-color: var(--brand); }
+
+  /* ── 控制条 ── */
+  .ctrl {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 14px;
+  }
+  button {
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 4px;
+    padding: 7px 14px; transition: background .15s, color .15s, border-color .15s;
+  }
+  button:hover { border-color: var(--brand); color: var(--brand); }
+  button.primary { background: var(--brand); color: #1a1405; border-color: var(--brand); font-weight: 600; }
+  button.primary:hover { background: var(--gold-l); }
+  button:disabled { opacity: .4; cursor: default; }
+  button:disabled:hover { border-color: var(--border-strong); color: var(--text); }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 4px; overflow: hidden; }
+  .seg button { border: none; border-radius: 0; padding: 7px 10px; font-size: 12px; }
+  .seg button + button { border-left: 1px solid var(--border-strong); }
+  .seg button.on { background: var(--brand); color: #1a1405; font-weight: 600; }
+  .daybox { font-size: 13px; color: var(--muted); margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .daybox b { color: var(--brand); font-size: 17px; font-variant-numeric: tabular-nums; }
+  .bar { width: 120px; height: 5px; background: var(--card2); border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--brand); transition: width .3s; }
+
+  /* ── 四屏 ── */
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  @media (max-width: 1180px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 620px)  { .grid { grid-template-columns: 1fr; } }
+
+  .team {
+    background: var(--card); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px; position: relative; overflow: hidden;
+  }
+  .team.lead { border-color: var(--brand); box-shadow: 0 0 0 1px rgba(212,175,55,.25); }
+  .team::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tc);
+  }
+  .t-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+  .t-name { font-size: 15px; font-weight: 700; color: var(--tc); }
+  .t-badge {
+    font-size: 10px; padding: 2px 6px; border-radius: 3px; letter-spacing: .05em;
+    background: rgba(212,175,55,.14); color: var(--brand);
+  }
+  .t-creed { font-size: 11px; color: var(--muted); margin-bottom: 10px; min-height: 32px; }
+
+  .kv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+  .kv div { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
+  .kv span { color: var(--muted); }
+  .kv b { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .num-up { color: var(--up); }
+  .num-dn { color: var(--down); }
+
+  .t-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--muted);
+  }
+  .risk { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .risk.low  { background: rgba(5,150,105,.16); color: var(--ok); }
+  .risk.mid  { background: rgba(217,119,6,.18); color: var(--warn); }
+  .risk.high { background: rgba(220,38,38,.18); color: var(--red); }
+  .spark { width: 100%; height: 46px; display: block; margin-top: 8px; }
+
+  /* ── 讲解 ── */
+  .lec { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 14px; }
+  .lec-head {
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer;
+    border-bottom: 1px solid var(--border);
+  }
+  .lec-head.on { border-bottom-color: var(--border); }
+  .lec-head h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .lec-head .daytag { font-size: 12px; color: var(--brand); font-weight: 600; }
+  .lec-head .hint { margin-left: auto; font-size: 11px; color: var(--muted); }
+  .lec-body { padding: 12px 14px; }
+  .lec-body.hide { display: none; }
+  .item { padding: 8px 10px; border-radius: 5px; margin-bottom: 8px; font-size: 13px; }
+  .item:last-child { margin-bottom: 0; }
+  .item .t { font-weight: 600; margin-bottom: 3px; }
+  .item.concept { background: rgba(212,175,55,.08); border-left: 3px solid var(--brand); }
+  .item.concept .t { color: var(--brand); }
+  .item.shock   { background: rgba(217,119,6,.10); border-left: 3px solid var(--warn); }
+  .item.shock .t { color: var(--warn); }
+  .item.event   { background: rgba(91,141,201,.10); border-left: 3px solid var(--blue); }
+  .item.event .t { color: var(--blue); }
+  .item.insight { background: rgba(220,38,38,.10); border-left: 3px solid var(--up); }
+  .item.insight .t { color: var(--red); }
+  .item.warn    { background: rgba(220,38,38,.14); border-left: 3px solid var(--red); }
+  .item.warn .t { color: var(--red); }
+  .ask { margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border-strong); font-size: 12px; color: var(--muted); }
+  .ask b { color: var(--gold-l); }
+
+  /* ── 榜单 ── */
+  .board { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+  .board h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+  .champs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 900px) { .champs { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .champs { grid-template-columns: 1fr; } }
+  .champ { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 10px; }
+  .champ .cap { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .champ .val { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .champ .who { font-size: 12px; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; }
+  td { font-variant-numeric: tabular-nums; }
+  .note { font-size: 12px; color: var(--muted); margin-top: 8px; line-height: 1.7; }
+
+  .final { background: rgba(212,175,55,.08); border: 1px solid var(--brand); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  .final h3 { margin: 0 0 8px; font-size: 15px; color: var(--brand); }
+  .final p { margin: 0 0 6px; font-size: 13px; }
+  .hide { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>课堂对战 · <span>四策略实时对照</span></h1>
+    <span class="sub">全班四组 · 高价 / 低价 / 扩产 / 保守 · 30 天 · 可随时暂停讲解</span>
+    <a class="back" href="./教师演示层.html" style="margin-left:auto">← 返回教师演示层</a>
+  </div>
+
+  <div class="ctrl">
+    <button id="btnPlay" class="primary">▶ 开始对战</button>
+    <button id="btnStep">⏭ 单步一天</button>
+    <span class="seg" id="segSpeed">
+      <button data-sp="0.5">0.5×</button>
+      <button data-sp="1" class="on">1×</button>
+      <button data-sp="2">2×</button>
+      <button data-sp="4">4×</button>
+    </span>
+    <button id="btnReset">↻ 重新开局</button>
+    <button id="btnCsv" disabled>⤓ 导出 CSV</button>
+    <div class="daybox">
+      <span>第 <b id="dayNum">0</b> / <span id="dayMax">30</span> 天</span>
+      <span class="bar"><i id="dayBar"></i></span>
+      <span id="envTag" style="color:var(--muted)"></span>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="lec" id="lec">
+    <div class="lec-head" id="lecHead">
+      <span class="daytag" id="lecDay">准备开始</span>
+      <h3>教师讲解</h3>
+      <span class="hint" id="lecHint">点标题可折叠 · 空格键暂停/继续</span>
+    </div>
+    <div class="lec-body" id="lecBody">
+      <div class="item concept">
+        <div class="t">怎么用这一页</div>
+        <div>四家面包店现金、工人、库存完全相同，唯一区别是经营策略。点「开始对战」后逐日推进，随时暂停讲解。</div>
+        <div class="ask"><b>开场提问：</b>让全班先押注——你觉得 30 天后哪一组累计利润最高？把答案记下来，最后回来对。</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="final hide" id="finalBox"></div>
+
+  <div class="board">
+    <h3>实时对照榜</h3>
+    <div class="champs" id="champs"></div>
+    <div id="phaseWrap"></div>
+    <div class="note" id="balanceNote"></div>
+    <div class="note" id="groupNote" style="display:none;border-color:var(--gold-l);"></div>
+  </div>
+
+</div>
+
+<script src="js/engine/rng.js"></script>
+<script src="js/engine/ledger.js"></script>
+<script src="js/engine/firm.js"></script>
+<script src="js/engine/market.js"></script>
+<script src="js/engine/ai.js"></script>
+<script src="js/engine/bank.js"></script>
+<script src="js/engine/macro.js"></script>
+<script src="js/engine/world.js"></script>
+<script src="js/engine/policy.js"></script>
+<script src="js/engine/finance.js"></script>
+<script src="js/engine/crisis.js"></script>
+<script src="js/engine/theory.js"></script>
+<script src="js/engine/review.js"></script>
+<script src="js/engine/scenarios.js"></script>
+<script src="js/engine/achievements.js"></script>
+<script src="js/engine/engine.js"></script>
+<script src="js/engine/arena.js"></script>
+<script>
+(function () {
+  'use strict';
+  var GP = window.GP;
+  var DAYS = 30;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var arena = null, timer = null, speed = 1, running = false;
+  // 讲解卡的初始内容（"怎么用这一页"），重新开局时恢复
+  var INIT_LEC = $('lecBody') ? $('lecBody').innerHTML : '';
+
+  /* ── 建局 ── */
+  function newArena(seed) {
+    arena = new GP.Arena({ seed: seed || (Date.now() % 1000000), days: DAYS });
+    $('dayNum').textContent = '0';
+    $('dayBar').style.width = '0%';
+    $('envTag').textContent = '';
+    $('finalBox').className = 'final hide';
+    $('finalBox').innerHTML = '';
+    $('btnCsv').disabled = true;
+    $('lecDay').textContent = '准备开始';
+    $('lecBody').innerHTML = INIT_LEC;
+    renderTeams(true);
+    renderChamps();
+    renderPhases();
+  }
+
+  /* ── 四屏 ── */
+  function renderTeams(init) {
+    var grid = $('grid');
+    if (init || grid.children.length !== 4) {
+      grid.innerHTML = '';
+      arena.teams.forEach(function (t) {
+        var el = document.createElement('div');
+        el.className = 'team';
+        el.id = 'team-' + t.key;
+        el.style.setProperty('--tc', t.color);
+        // 组名只用简称（"高价组"）。若拼上策略全名会变成"高价组·高价策略"这种自我重复。
+        el.innerHTML =
+          '<div class="t-head"><span class="t-name">' + t.short + '组</span>' +
+          '<span class="t-badge" data-badge></span></div>' +
+          '<div class="t-creed">' + t.creed + '<br><span style="color:var(--red);opacity:.85">风险：' + t.risk + '</span></div>' +
+          '<div class="kv">' +
+            '<div><span>定价</span><b data-k="price">–</b></div>' +
+            '<div><span>今日销量</span><b data-k="sales">–</b></div>' +
+            '<div><span>市场份额</span><b data-k="share">–</b></div>' +
+            '<div><span>今日利润</span><b data-k="profit">–</b></div>' +
+            '<div><span>累计利润</span><b data-k="cumProfit">–</b></div>' +
+            '<div><span>现金</span><b data-k="cash">–</b></div>' +
+          '</div>' +
+          '<canvas class="spark" width="240" height="46"></canvas>' +
+          '<div class="t-foot"><span data-k="meta">–</span><span class="risk low" data-k="risk">安全</span></div>';
+        grid.appendChild(el);
+      });
+    }
+    if (!init && arena.records.length) updateTeams(arena.records[arena.records.length - 1]);
+  }
+
+  function num(v, digits) { return (Math.round(v * Math.pow(10, digits || 0)) / Math.pow(10, digits || 0)).toFixed(digits || 0); }
+
+  /* 不用 Array.prototype.find：老一点的内核没有，循环最稳 */
+  function pick(arr, key, field) {
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i].key === key) return field ? arr[i][field] : arr[i];
+    }
+    return null;
+  }
+
+  function updateTeams(rec) {
+    var lead = rec.rows.slice().sort(function (a, b) { return b.cumProfit - a.cumProfit; })[0];
+    rec.rows.forEach(function (r) {
+      var el = $('team-' + r.key);
+      if (!el) return;
+      el.className = 'team' + (lead && r.key === lead.key ? ' lead' : '');
+      var set = function (k, txt, cls) {
+        var b = el.querySelector('[data-k="' + k + '"]');
+        if (!b) return;
+        b.textContent = txt;
+        b.className = cls || '';
+      };
+      set('price', num(r.price, 1));
+      set('sales', num(r.sales, 0));
+      set('share', (r.share * 100).toFixed(1) + '%');
+      set('profit', (r.profit >= 0 ? '+' : '') + num(r.profit, 0), r.profit >= 0 ? 'num-up' : 'num-dn');
+      set('cumProfit', (r.cumProfit >= 0 ? '+' : '') + num(r.cumProfit, 0), r.cumProfit >= 0 ? 'num-up' : 'num-dn');
+      set('cash', num(r.cash, 0));
+      set('meta', '工人 ' + r.workers + ' · 门店 ' + r.stores + ' · 库存 ' + r.bread + ' · 跑道 ' + r.runway + ' 天');
+      var rk = el.querySelector('[data-k="risk"]');
+      rk.className = 'risk ' + r.risk;
+      rk.textContent = r.risk === 'high' ? '破产风险高' : (r.risk === 'mid' ? '现金偏紧' : '经营安全');
+      var badge = el.querySelector('[data-badge]');
+      if (badge) {
+        badge.textContent = (lead && r.key === lead.key && rec.day > 0) ? '利润领先' :
+          (r.bankruptcies > 0 ? '破产 ' + r.bankruptcies + ' 次' : '');
+        badge.style.display = badge.textContent ? '' : 'none';
+      }
+      drawSpark(el.querySelector('.spark'), pick(arena.teams, r.key));
+    });
+  }
+
+  /* ── 迷你走势：累计利润（四组同坐标系，便于目测对比） ── */
+  function drawSpark(cv, team) {
+    if (!cv || !team) return;
+    var ctx = cv.getContext('2d');
+    var W = cv.width, H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    var series = [], i;
+    for (i = 0; i < arena.teams.length; i++) series.push(arena.teams[i].series.profit);
+    var cum = [], maxAbs = 1;
+    for (i = 0; i < series.length; i++) {
+      var c = [], s = 0;
+      for (var j = 0; j < series[i].length; j++) { s += series[i][j]; c.push(s); if (Math.abs(s) > maxAbs) maxAbs = Math.abs(s); }
+      cum.push(c);
+    }
+    var idx = arena.teams.indexOf(team);
+    // 背景：其它三组淡色，本组高亮（同一坐标系，能直接看出谁在上面）
+    for (i = 0; i < cum.length; i++) {
+      ctx.beginPath();
+      ctx.strokeStyle = i === idx ? team.color : 'rgba(156,163,175,.28)';
+      ctx.lineWidth = i === idx ? 2 : 1;
+      var arr = cum[i];
+      for (var k = 0; k < arr.length; k++) {
+        var x = (arr.length < 2 ? 0 : (k / (arr.length - 1)) * (W - 2) + 1);
+        var y = H / 2 - (arr[k] / maxAbs) * (H / 2 - 3);
+        if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    // 零线
+    ctx.beginPath(); ctx.strokeStyle = 'rgba(212,175,55,.22)'; ctx.lineWidth = 1;
+    ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+  }
+
+  /* ── 讲解卡 ── */
+  function renderLecture(note) {
+    $('lecDay').textContent = '第 ' + note.day + ' 天';
+    var html = '';
+    note.points.forEach(function (p) {
+      html += '<div class="item ' + p.type + '"><div class="t">' + p.title + '</div><div>' + p.text + '</div></div>';
+    });
+    html += '<div class="ask"><b>可以停下来问：</b>' + askFor(note) + '</div>';
+    $('lecBody').innerHTML = html;
+  }
+
+  /** 按当天局面生成一句讨论题（讲解卡末尾） */
+  function askFor(note) {
+    var rec = arena.records[arena.records.length - 1];
+    var rows = rec.rows;
+    var byShare = rows.slice().sort(function (a, b) { return b.share - a.share; })[0];
+    var byProfit = rows.slice().sort(function (a, b) { return b.cumProfit - a.cumProfit; })[0];
+    if (byShare && byProfit && byShare.key !== byProfit.key) {
+      return byShare.short + '组份额最高，' + byProfit.short + '组利润最高——如果你是' + byShare.short + '组的老板，现在会改策略吗？';
+    }
+    if (note.day >= 19) return '成本冲击已经过了，回头看：哪一组的利润曲线最"抗跌"？为什么？';
+    if (note.day >= 9) return '需求刚收缩，哪一组的固定成本最压不住？它会怎么自救？';
+    return '四组的定价差了多少？猜猜这个价差会怎么影响它们各自的市场份额。';
+  }
+
+  /* ── 冠军卡 ── */
+  function renderChamps() {
+    var box = $('champs');
+    if (!arena.records.length) {
+      box.innerHTML = '<div class="champ"><div class="cap">等待开局</div><div class="val">–</div><div class="who">点「开始对战」</div></div>';
+      return;
+    }
+    var s = arena.summary();
+    var items = [
+      { cap: '累计利润冠军', val: '+' + num(s.byProfit[0].cumProfit, 0), who: s.byProfit[0].short + '组', color: s.byProfit[0].color },
+      { cap: '市场份额冠军', val: (s.byShare[0].share * 100).toFixed(1) + '%', who: s.byShare[0].short + '组', color: s.byShare[0].color },
+      { cap: '利润率冠军（单位效率）', val: (s.byMargin[0].margin * 100).toFixed(1) + '%', who: s.byMargin[0].short + '组', color: s.byMargin[0].color },
+      { cap: '现金最厚（最抗风险）', val: num(s.byCash[0].cash, 0), who: s.byCash[0].short + '组', color: s.byCash[0].color },
+    ];
+    box.innerHTML = items.map(function (it) {
+      return '<div class="champ"><div class="cap">' + it.cap + '</div>' +
+        '<div class="val" style="color:' + it.color + '">' + it.val + '</div>' +
+        '<div class="who" style="color:' + it.color + '">' + it.who + '</div></div>';
+    }).join('');
+
+    $('balanceNote').innerHTML =
+      '<b style="color:var(--gold-l)">怎么读这四个冠军：</b>如果它们不是同一组，说明"最好"这件事本身取决于你拿什么尺子量。' +
+      '利润看的是总量，利润率看的是效率，份额看的是市场地位，现金看的是能活多久。' +
+      '<br><b style="color:var(--gold-l)">一个已知的引擎事实：</b>门店会带来不受市场竞争分配的额外客流，' +
+      '所以扩产组在利润总量上占优是规则使然。但它为此承担了最重的固定成本，且利润率通常不是最高的——这正是课堂上值得争的地方。';
+
+    renderGroupNote(s);
+  }
+
+  function renderGroupNote(s) {
+    var box = $('groupNote');
+    if (!box) return;
+    var rec = arena.records[arena.records.length - 1];
+    if (!rec) { box.style.display = 'none'; return; }
+    var profitSpread = s.byProfit.length
+      ? Math.round(s.byProfit[0].cumProfit - s.byProfit[s.byProfit.length - 1].cumProfit) : 0;
+    var risky = rec.rows.filter(function (r) { return r.risk === 'high'; })
+      .map(function (r) { return r.short + '组'; }).join('、');
+    var common = [
+      '全班共性观察：四组起点完全相同，唯一差异是定价与扩张策略——结果分化的根源是「策略 × 周期」的相互作用。',
+      '组间差异：累计利润首尾相差约 ¥' + Math.max(0, profitSpread) + '，说明「敢定价/敢扩张」不等于「赚得多」，时机与成本结构同样重要。',
+      risky
+        ? '需关注的共性问题：' + risky + '已进入高破产风险区——反映"扩张时忽略固定成本与现金流"是班级层面的高频误区（对应知识点：杠杆的双刃 / 现金流管理）。'
+        : '共性问题记录：暂无组别进入高破产风险区，说明本局各组的扩张节奏整体可控。',
+      '教学建议：请把冠军卡四个"尺子"（利润/份额/效率/现金）分给四个小组分头汇报，再对照"学习要求—已有表现—学习建议"逐一核对。',
+    ];
+    box.innerHTML = '<b style="color:var(--gold-l)">👥 群体学情摘要（班级层面）</b><br>' +
+      common.map(function (x) { return '· ' + x; }).join('<br>');
+    box.style.display = '';
+  }
+
+  /* ── 分阶段表 ── */
+  function renderPhases() {
+    var wrap = $('phaseWrap');
+    if (!arena || !arena.records.length) { wrap.innerHTML = ''; return; }
+    var phases = arena.summary().phases;
+    if (!phases.length) { wrap.innerHTML = ''; return; }
+    var head = '<tr><th>周期阶段</th>' + arena.teams.map(function (t) {
+      return '<th style="color:' + t.color + '">' + t.short + '组</th>';
+    }).join('') + '<th>本段冠军</th></tr>';
+    var body = phases.map(function (p) {
+      var cells = arena.teams.map(function (t) {
+        var r = pick(p.rows, t.key);
+        var v = r ? r.gain : 0;
+        // 括注"较上期变化"：绝对额看谁赢，变化率看谁扛不住
+        var chg = '';
+        if (r && r.loss) {
+          chg = ' <span style="font-size:10px;color:var(--down)">转亏</span>';
+        } else if (r && r.change !== null && r.change !== undefined) {
+          // 涨红跌绿（中国习惯）：增幅用红，跌幅用绿
+          chg = ' <span style="font-size:10px;color:' + (r.change >= 0 ? 'var(--up)' : 'var(--down)') + '">' +
+            (r.change >= 0 ? '+' : '') + (r.change * 100).toFixed(0) + '%</span>';
+        }
+        return '<td style="color:' + (v >= 0 ? 'var(--up)' : 'var(--down)') + '">' + (v >= 0 ? '+' : '') + num(v, 0) + chg + '</td>';
+      }).join('');
+      var done = arena.records.length >= p.to ? '' : ' <span style="color:var(--muted)">(进行中)</span>';
+      var vol = p.volatile
+        // 用橙色表示"这里出问题了"，避开涨红跌绿两色，免得和涨跌语义打架
+        ? '<br><span style="color:var(--warn);font-weight:400;font-size:10px">' + p.volatile.short + '组' +
+          (p.volatile.loss ? '转亏' : '跌幅最大 ' + (p.volatile.change * 100).toFixed(0) + '%') + '</span>'
+        : '';
+      return '<tr><td>' + p.name + '<br><span style="color:var(--muted);font-size:11px">' + p.desc + '</span>' + done + '</td>' +
+        cells + '<td style="color:' + p.champion.color + ';font-weight:600">' + p.champion.short + '组' + vol + '</td></tr>';
+    }).join('');
+    wrap.innerHTML = '<table>' + head + body + '</table>';
+  }
+
+  /* 从分阶段数据里算"最大单期跌幅"，得出抗冲击排序。
+     冠军只有一个，但"谁跌得最狠"是另一种尺子——规模越大，波动越大。 */
+  function worstDrops() {
+    var worst = {};
+    arena.teams.forEach(function (t) { worst[t.key] = { key: t.key, short: t.short, color: t.color, drop: 0, loss: false }; });
+    arena.summary().phases.forEach(function (p) {
+      p.rows.forEach(function (r) {
+        if (r.change !== null && r.change !== undefined && r.change < worst[r.key].drop) {
+          worst[r.key].drop = r.change;
+          worst[r.key].loss = !!r.loss;
+        }
+      });
+    });
+    return arena.teams.map(function (t) { return worst[t.key]; })
+      .sort(function (a, b) { return b.drop - a.drop; });   // 跌幅小的在前
+  }
+
+  function crashTxt() {
+    return worstDrops().map(function (x, i) {
+      return (i + 1) + '. <span style="color:' + x.color + '">' + x.short + '组 ' +
+        (x.loss ? '转亏' : (x.drop < 0 ? (x.drop * 100).toFixed(0) + '%' : '没跌')) + '</span>';
+    }).join('　') + '　<span style="color:var(--muted)">（单期最大跌幅，越小越抗冲击）</span>';
+  }
+
+  /* ── 终局 ── */
+  function renderFinal() {
+    var s = arena.summary();
+    var wd = worstDrops();
+    var mostDrop = wd[wd.length - 1];
+    var champs = {};
+    s.phases.forEach(function (p) { champs[p.champion.short] = (champs[p.champion.short] || 0) + 1; });
+    var champTxt = Object.keys(champs).map(function (k) { return k + '组×' + champs[k]; }).join('、');
+    var box = $('finalBox');
+    box.className = 'final';
+    box.innerHTML =
+      '<h3>🏁 30 天结束 · 终局</h3>' +
+      '<p><b>累计利润榜：</b>' + s.byProfit.map(function (r, i) {
+        return (i + 1) + '. <span style="color:' + r.color + '">' + r.short + '组 ' + (r.cumProfit >= 0 ? '+' : '') + num(r.cumProfit, 0) + '</span>';
+      }).join('　') + '</p>' +
+      '<p><b>利润率榜：</b>' + s.byMargin.map(function (r, i) {
+        return (i + 1) + '. <span style="color:' + r.color + '">' + r.short + '组 ' + (r.margin * 100).toFixed(1) + '%</span>';
+      }).join('　') + '</p>' +
+      '<p><b>分阶段冠军：</b>' + champTxt + '</p>' +
+      '<p><b>谁最扛得住冲击：</b>' + crashTxt() + '</p>' +
+      (s.bankrupt.length
+        ? '<p style="color:var(--red)"><b>破产记录：</b>' + s.bankrupt.map(function (r) {
+            return '<span style="color:' + r.color + '">' + r.short + '组 ' + r.bankruptcies + ' 次</span>';
+          }).join('、') + '（连续 3 天发不出工资即破产，之后由新老板接手、策略不变）</p>'
+        : '<p><b>破产记录：</b>无，四组都活到了第 30 天。</p>') +
+      // 结论按实际数据生成，不写死某个组——seed 不同格局会变，硬编码的结论会自相矛盾
+      '<p style="color:var(--gold-l)"><b>把三个榜放在一起看：</b>' +
+      '赚得最多的是 <b>' + s.byProfit[0].short + '组</b>（+' + num(s.byProfit[0].cumProfit, 0) + '），' +
+      '效率最高的是 <b>' + s.byMargin[0].short + '组</b>（' + (s.byMargin[0].margin * 100).toFixed(1) + '%），' +
+      '扛得最稳的是 <b>' + wd[0].short + '组</b>（最大回撤 ' + (wd[0].loss ? '转亏' : (wd[0].drop < 0 ? (wd[0].drop * 100).toFixed(0) + '%' : '几乎没跌')) + '）。' +
+      (s.byProfit[0].key === wd[0].key
+        ? '这一局恰好是同一组全拿——但换个外部环境，答案很可能就变了。'
+        : '三件事落在不同的组身上：没有哪一种策略同时赢得全部指标，这就是本课要讨论的核心。') +
+      '掉得最狠的是 <b>' + mostDrop.short + '组</b>' +
+      (mostDrop.loss ? '（该阶段直接转亏）' : (mostDrop.drop < 0 ? '（' + (mostDrop.drop * 100).toFixed(0) + '%）' : '')) + '。</p>' +
+      '<p style="margin-top:8px;color:var(--muted)"><b>回到开场的那个问题：</b>全班押注的那一组，最后赢了吗？' +
+      '讨论的重点不是"哪个策略对"，而是"在什么条件下哪个策略对"——需求、成本、竞争这三样变了，答案就会变。</p>';
+    $('btnCsv').disabled = false;
+  }
+
+  /* ── 推进 ── */
+  function stepOnce() {
+    if (!arena || arena.finished) return;
+    var res = arena.step();
+    $('dayNum').textContent = arena.day;
+    $('dayBar').style.width = (arena.day / DAYS * 100) + '%';
+    var tags = [];
+    if (Math.abs(arena.engine.demandShock - 1) > 0.01) tags.push('需求 ×' + arena.engine.demandShock.toFixed(2));
+    if (Math.abs(arena.engine.flourShock - 1) > 0.01) tags.push('面粉 ×' + arena.engine.flourShock.toFixed(2));
+    $('envTag').textContent = tags.length ? '⚡ ' + tags.join(' / ') : '';
+    updateTeams(res.rec);
+    renderLecture(res.note);
+    renderChamps();
+    renderPhases();
+    if (res.finished) { stop(); renderFinal(); }
+  }
+
+  function play() {
+    if (arena.finished) return;
+    running = true;
+    $('btnPlay').textContent = '⏸ 暂停讲解';
+    clearInterval(timer);
+    timer = setInterval(stepOnce, Math.round(1400 / speed));
+  }
+  function stop() {
+    running = false;
+    clearInterval(timer); timer = null;
+    $('btnPlay').textContent = arena && arena.finished ? '▶ 已结束' : '▶ 继续';
+  }
+  function toggle() { if (running) stop(); else play(); }
+
+  /* ── 事件 ── */
+  $('btnPlay').onclick = toggle;
+  $('btnStep').onclick = function () { stop(); stepOnce(); };
+  $('btnReset').onclick = function () { stop(); newArena(); };
+  $('btnCsv').onclick = function () {
+    var csv = arena.toCSV();
+    var blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '课堂对战_四策略对照.csv';
+    a.click();
+  };
+  $('segSpeed').onclick = function (e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (!b) return;
+    speed = parseFloat(b.getAttribute('data-sp'));
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function (x) { x.classList.remove('on'); });
+    b.classList.add('on');
+    if (running) play();
+  };
+  $('lecHead').onclick = function () { $('lecBody').classList.toggle('hide'); };
+  document.addEventListener('keydown', function (e) {
+    if (e.key === ' ') { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowRight') { stop(); stepOnce(); }
+  });
+
+  newArena();
+})();
+</script>
+<script src="js/ui/demo-badge.js"></script>
+</body>
+</html>

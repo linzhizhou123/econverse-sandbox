@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Econverse全球经济模拟沙盘 · 亮点手册</title>
+<style>
+  :root{
+    --bg:#05070d; --bg2:#0a0e18; --card:#10141f;
+    --line:rgba(212,175,55,.22); --txt:#e6ebf2; --mut:#9aa7b8; --dim:#6b7787;
+    --gold:#d4af37; --indigo:#6d8cff; --green:#5fbf7f; --amber:#e0a44b;
+    --engine:#6d8cff; --product:#d4af37; --story:#e08fb0; --growth:#5fbf7f;
+    --trade:#56b6c2; --finance:#c792ea; --teach:#e0a44b;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:linear-gradient(180deg,#05070d,#05070d 240px);color:var(--txt);
+    font-family:"PingFang SC","Microsoft YaHei",-apple-system,sans-serif;
+    line-height:1.65;font-size:15px;-webkit-font-smoothing:antialiased}
+  a{color:var(--indigo);text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px 80px}
+  header.hero{padding:54px 22px 30px;text-align:center;
+    background:radial-gradient(900px 300px at 50% -40px,rgba(212,175,55,.14),transparent)}
+  .badge-top{display:inline-block;font-size:12px;letter-spacing:3px;color:var(--gold);
+    border:1px solid rgba(212,175,55,.4);border-radius:20px;padding:4px 14px;margin-bottom:14px}
+  h1{font-size:34px;margin:0 0 8px;font-weight:800;letter-spacing:1px}
+  h1 .ac{color:var(--gold)}
+  .sub{color:var(--mut);max-width:660px;margin:0 auto;font-size:15px}
+  .note-in{background:rgba(95,191,127,.08);border:1px solid rgba(95,191,127,.28);border-radius:10px;
+    padding:11px 16px;margin:22px auto 0;max-width:660px;font-size:13px;color:var(--green)}
+  .stats{display:flex;gap:26px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+  .stat{text-align:center}
+  .stat b{display:block;font-size:26px;color:var(--txt);font-weight:800}
+  .stat span{font-size:12.5px;color:var(--dim)}
+  .controls{position:sticky;top:0;z-index:20;background:rgba(10,14,24,.88);
+    backdrop-filter:blur(8px);padding:14px 0 12px;margin-top:18px;border-bottom:1px solid var(--line)}
+  .search{width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card);color:var(--txt);font-size:14.5px;outline:none}
+  .search:focus{border-color:var(--gold)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px}
+  .chip{font-size:13px;padding:6px 13px;border-radius:18px;cursor:pointer;
+    border:1px solid var(--line);color:var(--mut);background:var(--card);user-select:none;transition:.15s}
+  .chip:hover{color:var(--txt);border-color:var(--mut)}
+  .chip.on{color:#0e1116;font-weight:700}
+  .chip[data-c="all"].on{background:var(--gold);border-color:var(--gold)}
+  .chip[data-c="engine"].on{background:var(--engine);border-color:var(--engine)}
+  .chip[data-c="product"].on{background:var(--product);border-color:var(--product)}
+  .chip[data-c="story"].on{background:var(--story);border-color:var(--story)}
+  .chip[data-c="growth"].on{background:var(--growth);border-color:var(--growth)}
+  .chip[data-c="trade"].on{background:var(--trade);border-color:var(--trade)}
+  .chip[data-c="finance"].on{background:var(--finance);border-color:var(--finance)}
+  .chip[data-c="teach"].on{background:var(--teach);border-color:var(--teach)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:14px;margin-top:24px}
+  .card{background:var(--card);border:1px solid var(--line);border-left-width:4px;border-radius:12px;
+    padding:15px 16px;cursor:pointer;transition:.18s;position:relative}
+  .card:hover{transform:translateY(-3px);border-color:var(--gold);background:#161b2a}
+  .card .ct{font-size:15.5px;font-weight:700;margin-bottom:6px}
+  .card .cd{font-size:13px;color:var(--mut);line-height:1.5}
+  .card .st{position:absolute;top:13px;right:13px;font-size:11px;padding:2px 8px;border-radius:10px;font-weight:700}
+  .st.done{background:rgba(95,191,127,.16);color:var(--green)}
+  .st.plan{background:rgba(224,164,75,.16);color:var(--amber)}
+  .grid .card[data-cat="engine"]{border-left-color:var(--engine)}
+  .grid .card[data-cat="product"]{border-left-color:var(--product)}
+  .grid .card[data-cat="story"]{border-left-color:var(--story)}
+  .grid .card[data-cat="growth"]{border-left-color:var(--growth)}
+  .grid .card[data-cat="trade"]{border-left-color:var(--trade)}
+  .grid .card[data-cat="finance"]{border-left-color:var(--finance)}
+  .grid .card[data-cat="teach"]{border-left-color:var(--teach)}
+  .card .go{font-size:12px;color:var(--dim);margin-top:9px}
+  .detail{background:var(--bg2);border:1px solid var(--line);border-radius:14px;
+    padding:22px 24px;margin-top:18px;scroll-margin-top:120px}
+  .detail.flash{animation:fl .9s ease}
+  @keyframes fl{0%{box-shadow:0 0 0 2px var(--gold)}100%{box-shadow:0 0 0 0 transparent}}
+  .detail h2{margin:0 0 4px;font-size:21px;display:flex;align-items:center;gap:10px}
+  .detail h2 .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .detail .meta{font-size:12.5px;color:var(--dim);margin-bottom:14px}
+  .detail .sec{margin:13px 0}
+  .detail .sec .lab{font-size:12.5px;font-weight:700;letter-spacing:1px;color:var(--gold);text-transform:uppercase;margin-bottom:3px}
+  .detail .sec p{margin:0;color:var(--txt)}
+  .detail .exp{background:rgba(109,140,255,.08);border:1px solid rgba(109,140,255,.25);
+    border-radius:10px;padding:11px 14px;font-size:13.5px;color:var(--mut)}
+  .detail .exp b{color:var(--indigo)}
+  .jumplink{display:inline-block;margin-top:9px;padding:7px 16px;border-radius:8px;
+    background:var(--gold);color:#1a1408;font-weight:700;font-size:13px;letter-spacing:.04em}
+  .jumplink:hover{filter:brightness(1.12)}
+  .detail .econ{font-size:13.5px;color:var(--mut);border-left:3px solid var(--line);padding-left:12px}
+  .back{font-size:12.5px;color:var(--dim);margin-top:14px;cursor:pointer;display:inline-block}
+  .back:hover{color:var(--gold)}
+  footer{margin-top:50px;border-top:1px solid var(--line);padding-top:22px;color:var(--dim);font-size:13px}
+  footer b{color:var(--mut)}
+  .hidden{display:none!important}
+  @media(max-width:560px){h1{font-size:26px}.stats{gap:16px}}
+</style>
+
+<link rel="stylesheet" href="_a11y.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="badge-top">ECONVERSE CODE X</div>
+  <h1>Econverse <span class="ac">全球经济模拟沙盘</span> · 亮点手册</h1>
+  <p class="sub">把经济学变成「可以动手做的实验」。下面是你这套系统里每一个值得知道的亮点——点任意一张卡，直接跳到它的详解；详解里的「去体验」会直接跳进程序对应面板。</p>
+  <div class="stats">
+    <div class="stat"><b id="nTotal">0</b><span>亮点条目</span></div>
+    <div class="stat"><b>7</b><span>大类</span></div>
+    <div class="stat"><b id="nDone">0</b><span>已实现</span></div>
+    <div class="stat"><b id="nPlan">0</b><span>规划中</span></div>
+  </div>
+  <div class="note-in">全部 28 项亮点均已在「终极系统1」中实现并通过引擎级测试。游戏内任意页面右上角「亮点手册」按钮可随时打开本手册。</div>
+</header>
+
+<div class="wrap">
+
+  <div class="controls">
+    <input class="search" id="search" placeholder="搜索亮点：守恒、贸易、危机、成就、蒙特卡洛……" />
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div id="details"></div>
+
+  <footer>
+    <p><b>怎么用这本手册：</b>顶部搜索框按关键词过滤；彩色标签按大类筛选；点卡片平滑跳转到下方详解。<b>「去体验 →」</b>按钮会把你直接带进程序对应面板（如 ④ 贸易 → 全球贸易、⑤ 政策 → 福利图）。</p>
+    <p>入口：<b>index.html</b> 开场页「亮点手册」按钮；或游戏内右上角「亮点手册」按钮（新手村.html / 自由沙盘.html / 教师演示层.html 通用）。深链格式示例：<b>自由沙盘.html#trade:world</b>。</p>
+    <p style="margin-top:14px;color:var(--dim)">Econverse全球经济模拟沙盘 · 单文件互动手册 · 双击即开，无需联网。</p>
+  </footer>
+
+</div>
+
+<script>
+const CATS = {
+  engine:'引擎灵魂', product:'产品定位', story:'新手村教学', growth:'成长与产业链',
+  trade:'全球贸易与政策', finance:'金融与危机', teach:'教学增强'
+};
+const CATCOLOR = {
+  engine:'var(--engine)', product:'var(--product)', story:'var(--story)', growth:'var(--growth)',
+  trade:'var(--trade)', finance:'var(--finance)', teach:'var(--teach)'
+};
+const JPAGE = { '新手村.html':'新手村', '自由沙盘.html':'自由沙盘', '教师演示层.html':'教师演示', 'index.html':'主页' };
+
+const H = [
+  /* ---------- 引擎灵魂 ---------- */
+  {id:'conservation',cat:'engine',t:'单一账本 · 货币守恒',status:'done',
+   d:'系统永不"作弊"的数学证明。', jump:'新手村.html',
+   what:'所有现金流动都走同一本账（ledger），每笔交易借贷必相等。右下角常驻「守恒徽章 ✓」，随时证明系统没偷偷改数。',
+   exp:'打开 <b>新手村.html</b> 任意一章，看右下角守恒徽章；或 <b>自由沙盘.html</b>「主页 → 面包店 → 📒 账本总览」。',
+   econ:'这是整个引擎的纪律地基：货币守恒=会计恒等式的极简版。没有它，后面所有宏观现象都不可信。'},
+
+  {id:'endogenous',cat:'engine',t:'内生货币 · 贷款创造货币',status:'done',
+   d:'钱不是天上掉下来的，是放贷放出来的。', jump:'新手村.html',
+   what:'银行放贷=凭空创造货币；还贷/坏账=消灭货币。货币 M 不是外生给定，而是玩家和 AI 借贷行为的内生产物。',
+   exp:'<b>新手村.html 第 12 章</b>向银行借 2000，连点 3 天下一天，盯「货币总量 M」曲线往上爬。',
+   econ:'现实里 97% 的广义货币由商业银行信贷创造，不是央行印钞。这一条让"通胀从哪来"能被亲手验证。'},
+
+  {id:'determinism',cat:'engine',t:'确定性复现 · 同种子同结果',status:'done',
+   d:'可重复、可审计、可批量实验。', jump:'教师演示层.html',
+   what:'给定相同种子与操作序列，结果逐位一致（无头可跑）。支持蒙特卡洛批量模拟，做统计而非玄学。',
+   exp:'<b>教师演示层.html</b> 教师演示层可设种子/步长/暂停/快照回放；或读 <b>test/montecarlo*.js</b>。',
+   econ:'可复现性是科学实验的底线。经济学游戏化最怕"每次都不一样"，确定性让它真的能当实验仪器。'},
+
+  {id:'bidirectional',cat:'engine',t:'微观↔宏观双向传导',status:'done',
+   d:'系统的灵魂：玩家改变世界，世界反噬玩家。', jump:'自由沙盘.html#op:causal',
+   what:'玩家操作（定价/雇工/借贷/扩张/裁员）加总成宏观（M/物价/利率/就业/汇率/周期）；宏观状态再变成玩家的参数（需求/成本/信贷/工资）。不是静态背景板。',
+   exp:'<b>自由沙盘.html</b> 左侧「经济因果链」+「宏观仪表盘」实时显示这条双向回路。',
+   econ:'传统教材把微观宏观割裂。这条双向传导让"我的小店怎样汇成通胀"第一次可被玩家亲眼看穿。'},
+
+  {id:'influence',cat:'engine',t:'系统影响力权重',status:'done',
+   d:'你越大，越能撼动系统，也越被反噬。', jump:'自由沙盘.html#op:macro',
+   what:'玩家的市场份额/体量决定其对宏观的传导权重；T0 小店几乎不影响物价，T4 巨头一举一动牵动全街。正反馈（顺周期泡沫）与负反馈（央行加息、竞争压价）并存。',
+   exp:'<b>自由沙盘.html</b> 左上「我的系统影响力」条；成长线见 第 2 档 T0→T4。',
+   econ:'这是"太大而不能倒"与"市场势力"的玩法化：规模既是力量也是风险，对称设计。'},
+
+  /* ---------- 产品定位 ---------- */
+  {id:'threetier',cat:'product',t:'三档产品 · 一个引擎',status:'done',
+   d:'科普 / 学生实操 / 教师演示，共用同一台仪器。', jump:'index.html',
+   what:'第 1 档 新手村.html（12 章教学+毕业自测）给任何学习者；第 2 档 自由沙盘.html（自由沙盘）给经济学生"感受验证所学"；第 3 档 教师演示层.html（教师演示层）给课堂演示。底层同一确定性引擎。',
+   exp:'<b>index.html</b> 开场页选档，或游戏内右上角「⇄ 档位」切换。',
+   econ:'一个引擎三种界面，避免"科普玩具"与"专业沙盘"各做一套。产品北极星贯穿三档。'},
+
+  {id:'northstar',cat:'product',t:'北极星：经济学是可动手做的实验',status:'done',
+   d:'不是"看动画学知识"，是"动手验证现象"。', jump:'自由沙盘.html#policy:experiment',
+   what:'第 2 档刻意不设胜负条件——用"实验课题"驱动（让 CPI 涨 20%、触发危机、市占 50% 被反垄断……）。复杂度永远服务可操作性。',
+   exp:'<b>自由沙盘.html</b>「⑤ 政策 → 🧪 对照实验」与「⑥ 金融 → 蒙特卡洛」都是实验入口。',
+   econ:'无获胜条件=实验室常态。把"证明一个现象"当成游戏目标，比"通关"更接近科学精神。'},
+
+  /* ---------- 新手村教学 ---------- */
+  {id:'fourmoves',cat:'story',t:'13 章 · 四幕情境教学',status:'done',
+   d:'每章从"任务清单"改成"情境→疑问→实验→顿悟"。', jump:'新手村.html#ch=1',
+   what:'基于教育心理学重写：开头用反常小故事制造认知失调，目标从冰冷数字改成"搞明白一个问题"（掌握目标），章末给顿悟预告。降低上手门槛与认知负荷。',
+   exp:'<b>新手村.html</b> 现已是四幕结构：🎬情境 / ❓疑问 / 🧪实验 / 💡顿悟预告，07 全程陪伴。',
+   econ:'自决理论+掌握目标+认知负荷理论的综合应用——让"想学的冲动"先于"要学的知识"。'},
+
+  {id:'mentor07',cat:'story',t:'07 · 贯穿全程的导师',status:'done',
+   d:'不是开场动画，而是陪你走完 13 章的 AI 助手。', jump:'新手村.html#ch=1',
+   what:'07 用情绪化反应（鼓掌/吐槽）和现实映射（星巴克、2008、疫情抢菜）把每个现象拉回生活。归属感+幽默感是留人两大抓手。',
+   exp:'<b>新手村.html</b> 各章由 07 引入与收尾，带情绪化反应与现实映射。',
+   econ:'期望-价值理论：让玩家觉得"这对我有用"，动机才持续。导师制把抽象规律锚定到真实世界。'},
+
+  {id:'graduation',cat:'story',t:'毕业自测 · 12 题对答案',status:'done',
+   d:'能答上来，才说明你真懂了。', jump:'新手村.html#ch=13',
+   what:'第 13 章毕业页内置 12 道自测（如"面粉涨价你该做什么？""进口的到岸成本由哪几部分组成？"），点开即对答案，覆盖全部 12 条规律。',
+   exp:'<b>新手村.html</b> 通关至第 13 章「毕业 · 这个世界是你的了」。',
+   econ:'掌握目标的终极检验：不是"玩过了"，而是"能说出来"。自测即形成性评估。'},
+
+  /* ---------- 成长与产业链 ---------- */
+  {id:'growthline',cat:'growth',t:'成长线 5 级 · T0→T4',status:'done',
+   d:'从单店面包房到超级面包帝国。', jump:'自由沙盘.html#store',
+   what:'T0 单店 → T1 区域连锁 → T2 全产业链 → T3 全球扩张 → T4 超级帝国。每级解锁新能力，也放大系统反噬。',
+   exp:'<b>自由沙盘.html</b>「② 门店」逐步扩张分店/建厂/出海。',
+   econ:'企业发展阶段的玩法化：规模经济与范围经济的递进，同时对应"大而影响系统"的权重上升。'},
+
+  {id:'chain',cat:'growth',t:'产业链 · 小麦→面粉→面包→糕点',status:'done',
+   d:'把"上游"第一次握在自己手里。', jump:'自由沙盘.html#ind',
+   what:'商品链：小麦→面粉→面包→糕点。可建磨坊（自磨面粉）、麦田（自种）、糕点线（精加工提价）。',
+   exp:'<b>新手村.html 第 8 章</b> 或 <b>自由沙盘.html「③ 产业」</b> 面板。',
+   econ:'产业链纵向结构的最小可玩单元，为"纵向一体化"教学打地基。'},
+
+  {id:'integration',cat:'growth',t:'纵向一体化 · 抢回定价权',status:'done',
+   d:'自建上游，成本自己说了算。', jump:'自由沙盘.html#ind',
+   what:'建磨坊后自产面粉成本低于外购且不再随市价波动。把供应链关键环节握在手里=把成本定价权抢回来。',
+   exp:'<b>新手村.html 第 8 章</b> 对照面板「面粉·外购 vs 面粉·自产」。',
+   econ:'后向一体化（买上游）/前向一体化（买下游）。苹果自研芯片、星巴克自建咖啡豆供应链同逻辑。'},
+
+  /* ---------- 全球贸易与政策 ---------- */
+  {id:'multicountry',cat:'trade',t:'多国贸易 · 4–6 国禀赋矩阵',status:'done',
+   d:'每个伙伴国都有脾气：资源/劳动/资本/技术。', jump:'自由沙盘.html#trade:world',
+   what:'利穗国(资源·小麦便宜) 丰工国(劳动·面包便宜) 锐造国(资本·设备好) 智造国(技术·糕点厉害)。禀赋差异驱动比较优势贸易。',
+   exp:'<b>新手村.html 第 9 章</b> 或 <b>自由沙盘.html「④ 贸易 → 全球贸易」</b>。',
+   econ:'赫克歇尔–俄林禀赋理论的最小化呈现：让成本最低的国家生产，贸易让所有人变富。'},
+
+  {id:'sixring',cat:'trade',t:'六环运输链',status:'done',
+   d:'货不会瞬移：报价→汇率关税→在途→到港→结算→记账。', jump:'自由沙盘.html#trade:transport',
+   what:'一笔进口要走完六环，每一环都真实影响落地成本。运价按运价指数浮动，危机时飙升。',
+   exp:'<b>自由沙盘.html「④ 贸易 → 运输」</b> 看各国运费到岸价 CIF；<b>第 9 章</b> 亲手等一笔货到港。',
+   econ:'把"国际贸易"从"点一下就到"还原成真实物流+金融链，破除对全球化成本的浪漫想象。'},
+
+  {id:'bop',cat:'trade',t:'国际收支 · BOP 三账户',status:'done',
+   d:'每一笔进出口，都记在国家的账上。', jump:'自由沙盘.html#trade:world',
+   what:'经常账户（货物/服务）、资本账户、金融账户三栏。进口记借方、出口记贷方，国际收支表实时滚动。',
+   exp:'<b>第 9 章</b> 货到港后看「国际收支表（BOP）」；<b>自由沙盘.html「④ 贸易」</b> 常驻。',
+   econ:'BOP 复式记账让"贸易顺差/逆差"不再抽象，是宏观国贸的入门钥匙。'},
+
+  {id:'policy',cat:'trade',t:'政策实验台 · 福利图哈伯格三角',status:'done',
+   d:'关税/配额/补贴/壁垒/协定/制裁/反倾销，一次玩遍。', jump:'自由沙盘.html#policy:welfare',
+   what:'完整政策工具箱 + 福利图（四色区域：生产者/消费者剩余、政府收入、红色无谓损失）。四种视角：观察者/企业/政府/央行。',
+   exp:'<b>新手村.html 第 10 章</b> 把关税拉到 20% 看无谓损失；<b>自由沙盘.html「⑤ 政策 → 福利图」</b>。',
+   econ:'哈伯格三角：政策没有免费午餐，保护一方必伤另一方，中间红色是无人认领的效率损失。'},
+
+  /* ---------- 金融与危机 ---------- */
+  {id:'capital',cat:'finance',t:'资本市场 · 上市/发债/并购/反垄断',status:'done',
+   d:'把公司做大的三条路，与头上的达摩克利斯之剑。', jump:'自由沙盘.html#fin:cap',
+   what:'上市募股、发债、并购对手三种扩张；市占率超阈值触发反垄断介入、罚没超额利润。',
+   exp:'<b>新手村.html 第 11 章</b>；<b>自由沙盘.html「⑥ 金融 → 资本市场」</b>。',
+   econ:'市场势力=定价权，但"一家独大"伤顾客。反垄断法管的就是"大"与"倒"的平衡。'},
+
+  {id:'crisis',cat:'finance',t:'系统性危机 · 跨国传染',status:'done',
+   d:'一家倒，全街慌，钱凭空消失。', jump:'自由沙盘.html#fin:crisis',
+   what:'银行抽贷→企业现金流断裂→甩卖倒闭→更冷，危机沿信贷链跨国传染。M 曲线随坏账核销往下掉。',
+   exp:'<b>新手村.html 第 7 章</b> 亲历泡沫破裂；<b>自由沙盘.html「⑥ 金融 → 系统性危机」</b>。',
+   econ:'明斯基命题"稳定本身制造不稳定"：好日子越长胆子越大，离悬崖越近。2008 的现实剧本。'},
+
+  {id:'montecarlo',cat:'finance',t:'蒙特卡洛 · 批量实验',status:'done',
+   d:'一次跑几百局，看概率而不是运气。', jump:'自由沙盘.html#fin:mc',
+   what:'给定参数分布批量模拟，输出分布而非单点结果。适合"如果…会怎样"的稳健性研究。',
+   exp:'<b>自由沙盘.html「⑥ 金融 → 蒙特卡洛」</b>；或读 <b>test/montecarlo*.js</b>。',
+   econ:'把计量经济学的实验方法搬进游戏：用统计代替 anecdote，符合确定性引擎的可复现纪律。'},
+
+  {id:'causal',cat:'finance',t:'因果链回放器 · 宏观仪表盘',status:'done',
+   d:'刚才发生了什么？三段式因果链给你看。', jump:'自由沙盘.html#op:causal',
+   what:'记录"你的操作→全街变化→反噬你"的传导链，可回放。宏观仪表盘显示周期五阶段（复苏→繁荣→过热→衰退→萧条）。',
+   exp:'<b>新手村.html 第 6/7 章</b> 发现卡带"刚才发生了什么"时间线；<b>自由沙盘.html</b> 左面板因果链。',
+   econ:'把"事后复盘"变成可交互对象，是决策学习与系统思维的核心训练器。'},
+
+  /* ---------- 教学增强 ---------- */
+  {id:'review',cat:'teach',t:'决策复盘 · 理论弹窗',status:'done',
+   d:'你做对/做错的那一下，立刻弹出经济学解释。', jump:'自由沙盘.html#op',
+   what:'18 条知识库，玩家操作命中机制即弹"理论弹窗"，复盘报告可导出 CSV（含守恒校验）。',
+   exp:'<b>自由沙盘.html</b> 经营中触发；复盘见对应面板。',
+   econ:'即时反馈+间隔重复：在"刚经历过"的情境中给理论，记忆留存远高于提前灌输。'},
+
+  {id:'experiment',cat:'teach',t:'参数可调实验模式 · 对照四步',status:'done',
+   d:'固定其他只改一个变量，写课堂实验报告。', jump:'自由沙盘.html#policy:experiment',
+   what:'四步：记基准→调参（一次只改一个，UI 强制）→跑实验期→出对比报告（基准 vs 实验，变化列涨红跌绿）。可导出 md/CSV 课堂报告。',
+   exp:'<b>自由沙盘.html「⑤ 政策 → 🧪 对照实验」</b> 子页签。',
+   econ:'对照实验是科学方法的内核。传统教学沙盘参数被锁死，这里学生能亲手改关税/消费倾向/货币供给做对照。'},
+
+  {id:'era',cat:'teach',t:'历史时代种子 · 对照复现',status:'done',
+   d:'在同一沙盘里复现 1970 石油危机 / 疫情 / 90s 全球化。', jump:'新手村.html#ch=1',
+   what:'三个教学化时代开局（时代局内固定，作实验变量）+ 现代基线（对照基准）。复盘 CSV 带时代列，支持跨局对照。',
+   exp:'<b>新手村.html</b> 开局可选时代：1970 石油危机 / 疫情时期 / 90 年代全球化 / 现代基线。',
+   econ:'把"历史情境"变成可加载的实验预设，让"如果当时政策不同会怎样"变成可操作问题。'},
+
+  {id:'achievement',cat:'teach',t:'知识绑定成就 · 12 成就',status:'done',
+   d:'每个奖杯都附带一小段经济学解释。', jump:'自由沙盘.html',
+   what:'12 个成就（如【滞胀亲历者】=通胀≥8%+衰退），未解锁也显示解释——解释即教学内容。解锁跨局永久点亮。',
+   exp:'<b>自由沙盘.html</b> 成就画廊（知识绑定，未解锁也可见经济学解释与课本出处）。',
+   econ:'游戏化成就≠纯奖杯：把"达成条件"与"知识点"绑定，让收集过程本身就是学习。'},
+
+  {id:'livingmap',cat:'teach',t:'活地图 · 世界拓扑',status:'done',
+   d:'各国禀赋、运价、在途货，一张图看全。', jump:'自由沙盘.html#trade:world',
+   what:'世界拓扑地图可视化 4–6 国位置、禀赋标签、实时运价指数、在途船舶/车队。',
+   exp:'<b>自由沙盘.html「④ 贸易 → 全球贸易」</b> 活地图；<b>第 9 章</b> 同步显示。',
+   econ:'空间可视化降低"全球"的认知负荷，把抽象贸易网络变成可扫读的图形。'},
+
+  {id:'transport',cat:'teach',t:'运输两步式',status:'done',
+   d:'先选方式与国家，再看实时到岸成本。', jump:'自由沙盘.html#trade:transport',
+   what:'mode/country 选择 + liveCost 实时计算到岸价 CIF，把"运输"从黑箱变成可调参数。',
+   exp:'<b>自由沙盘.html「④ 贸易 → 运输」</b> 子页签。',
+   econ:'运价指数×距离×方式=真实物流成本结构的最小呈现，支撑六环链的教学。'},
+
+  {id:'teacherdemo',cat:'teach',t:'教师演示层 · 投影友好',status:'done',
+   d:'种子/步长/暂停/快照回放/CSV 讲义导出。', jump:'教师演示层.html',
+   what:'第 3 档：确定性引擎+教师演示界面（种子复现、单步推进、暂停、快照回放、CSV 讲义导出），大屏投影优化。',
+   exp:'<b>教师演示层.html</b> 教师演示层。',
+   econ:'把"可复现引擎"变成课堂教具：同一现象全班看到同一结果，讲义可导出分发。'},
+];
+
+/* ---------- 渲染 ---------- */
+const grid = document.getElementById('grid');
+const details = document.getElementById('details');
+const chipsBox = document.getElementById('chips');
+const search = document.getElementById('search');
+
+document.getElementById('nTotal').textContent = H.length;
+document.getElementById('nDone').textContent = H.filter(x=>x.status==='done').length;
+document.getElementById('nPlan').textContent = H.filter(x=>x.status==='plan').length;
+
+const chipAll = document.createElement('div');
+chipAll.className='chip on'; chipAll.dataset.c='all'; chipAll.textContent='全部';
+chipsBox.appendChild(chipAll);
+Object.entries(CATS).forEach(([k,v])=>{
+  const c=document.createElement('div'); c.className='chip'; c.dataset.c=k; c.textContent=v;
+  chipsBox.appendChild(c);
+});
+chipsBox.querySelectorAll('.chip').forEach(ch=>{
+  ch.onclick=()=>{
+    chipsBox.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+    ch.classList.add('on'); render();
+  };
+});
+
+function curCat(){ return chipsBox.querySelector('.chip.on').dataset.c; }
+
+function jumpLabel(href){
+  const f = href.split('#')[0];
+  const sub = href.split('#')[1];
+  let label = JPAGE[f] || f;
+  if(sub) label += ' · ' + sub.replace(':',' → ');
+  return label;
+}
+
+function render(){
+  const cat = curCat();
+  const q = search.value.trim().toLowerCase();
+  grid.innerHTML=''; details.innerHTML='';
+  H.forEach(h=>{
+    if(cat!=='all' && h.cat!==cat) return;
+    if(q && !(h.t+h.d+h.what+h.econ).toLowerCase().includes(q)) return;
+    const card=document.createElement('div');
+    card.className='card'; card.dataset.cat=h.cat;
+    card.innerHTML=`<span class="st ${h.status}">${h.status==='done'?'已实现':'规划中'}</span>
+      <div class="ct">${h.t}</div><div class="cd">${h.d}</div>
+      <div class="go">${CATS[h.cat]} · 点击看详解 →</div>`;
+    card.onclick=()=>{
+      const el=document.getElementById('d-'+h.id);
+      const targetTop = el.getBoundingClientRect().top + window.pageYOffset - 100;
+      window.scrollTo({ top: targetTop, behavior: 'smooth' });
+      el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+    };
+    grid.appendChild(card);
+    const d=document.createElement('div');
+    d.className='detail'; d.id='d-'+h.id;
+    d.innerHTML=`<h2><span class="dot" style="background:${CATCOLOR[h.cat]}"></span>${h.t}
+        <span class="st ${h.status}" style="position:static;margin-left:8px">${h.status==='done'?'已实现':'规划中'}</span></h2>
+      <div class="meta">${CATS[h.cat]}</div>
+      <div class="sec"><div class="lab">它是什么</div><p>${h.what}</p></div>
+      <div class="sec"><div class="lab">在游戏里体验</div><div class="exp">${h.exp}</div></div>
+      <div class="sec"><div class="lab">背后的经济学</div><div class="econ">${h.econ}</div></div>
+      <div class="back" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ 返回顶部 / 继续逛其他亮点</div>`;
+    var expEl = d.querySelector('.exp');
+    var aa = document.createElement('a');
+    aa.className = 'jumplink';
+    aa.href = h.jump;
+    aa.target = '_top';
+    aa.textContent = '▶ 去体验：' + jumpLabel(h.jump) + ' →';
+    var mm = h.jump.match(/story\.html#ch=(\d+)/);
+    aa.onclick = function (e) {
+      if (h.jump.indexOf('新手村.html') === 0) {
+        var tip = mm
+          ? ('将进入第 ' + mm[1] + ' 章（新手村从该章重新开始，当前进度不保留）')
+          : '将进入新手村（从第 1 章开始）';
+        if (!confirm('⚠️ ' + tip + '\n\n确定继续？')) e.preventDefault();
+      }
+    };
+    expEl.appendChild(document.createElement('br'));
+    expEl.appendChild(aa);
+    details.appendChild(d);
+  });
+  if(!grid.children.length){
+    grid.innerHTML='<p style="color:var(--dim);grid-column:1/-1;padding:30px;text-align:center">没有匹配的亮点，换个关键词试试。</p>';
+  }
+}
+search.addEventListener('input',render);
+render();
+</script>
+</body>
+</html>

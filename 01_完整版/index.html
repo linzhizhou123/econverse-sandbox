@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Econverse全球经济模拟沙盘 · 宏观经济沙盘</title>
+<!-- 字体外链已移除：改用系统字体栈，保证微信内置浏览器首屏秒开 -->
+<meta name="format-detection" content="telephone=no" />
+<style>
+  :root{
+    --gold:#d4af37;
+    --gold-light:#f0d688;
+    --gold-deep:#8a6a12;
+    --gold-pale:#f5e6b8;
+    --blue:#6f9fd8;
+    --blue-dim:rgba(122,172,220,.55);
+    --ink:#e8edf5;
+    --ink-dim:rgba(200,210,225,.60);
+    --bg:#05070d;
+    --line:rgba(212,175,55,.22);
+    --mono:'JetBrains Mono','SFMono-Regular',Consolas,'Courier New',monospace;
+    --serif:'Noto Serif SC','Source Han Serif SC','Songti SC','SimSun',Georgia,serif;
+    --sans:'Noto Sans SC','PingFang SC','Microsoft YaHei',-apple-system,sans-serif;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;width:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--sans);
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    user-select:none;
+  }
+
+  /* ============ 背景画布 ============ */
+  #bg-canvas{position:fixed;inset:0;z-index:0;display:block;}
+  .veil{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:
+      linear-gradient(90deg, rgba(5,7,13,.94) 0%, rgba(5,7,13,.86) 34%, rgba(5,7,13,.58) 68%, rgba(5,7,13,.30) 100%),
+      radial-gradient(115% 90% at 52% 42%, rgba(5,8,15,0) 38%, rgba(4,7,13,.62) 100%);
+  }
+
+  /* ============ 顶部状态栏 ============ */
+  .status-top{
+    position:fixed;top:0;left:0;right:0;z-index:10;
+    display:flex;justify-content:space-between;align-items:center;
+    padding:20px 34px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.18em;
+    color:var(--ink-dim);text-transform:uppercase;
+    pointer-events:none;
+  }
+  .status-top .left{
+    display:flex;align-items:center;gap:10px;
+    color:rgba(245,230,184,.78);opacity:.9;
+  }
+  .status-top .left::before{
+    content:"";width:18px;height:1px;background:var(--gold);opacity:.8;
+  }
+  .status-top .right{display:flex;align-items:center;gap:8px;color:var(--blue-dim);}
+  .blink-dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--gold);box-shadow:0 0 8px var(--gold);
+    animation:blink 1.6s steps(1) infinite;
+  }
+  @keyframes blink{50%{opacity:.15;}}
+
+  /* ============ 开场舞台：标题 → 直接选择模式 → 探索更多（默认收起） ============ */
+  #stage{
+    position:fixed;inset:0;z-index:2;
+    overflow-y:auto;overflow-x:hidden;
+    padding:84px 40px 44px;
+    scrollbar-width:thin;scrollbar-color:rgba(212,175,55,.3) transparent;
+  }
+  #stage::-webkit-scrollbar{width:6px;}
+  #stage::-webkit-scrollbar-thumb{background:rgba(212,175,55,.28);border-radius:3px;}
+
+  .main{
+    width:min(1200px,100%);
+    min-height:calc(100vh - 128px);
+    margin:0 auto;
+    display:flex;flex-direction:column;justify-content:center;
+  }
+
+  .hero{max-width:860px;}
+
+  /* 顶部小字 */
+  .kicker{
+    display:flex;align-items:center;gap:12px;
+    font-family:var(--mono);font-size:11px;letter-spacing:.32em;
+    color:rgba(245,230,184,.72);
+    opacity:0;transform:translateY(8px);
+    transition:opacity 1s ease, transform 1s ease;
+  }
+  .kicker::before{
+    content:"";width:26px;height:1px;flex:none;
+    background:linear-gradient(90deg,var(--gold),rgba(212,175,55,.2));
+  }
+  .kicker.show{opacity:1;transform:translateY(0);}
+
+  /* 主标题：左对齐大衬线，英文金色渐变 + 中文副标题 */
+  .title{
+    position:relative;z-index:0;
+    margin-top:18px;
+    font-family:var(--serif);font-weight:900;
+    line-height:.98;text-align:left;
+    opacity:0;transform:translateY(14px);
+    transition:opacity 1.2s ease, transform 1.2s ease;
+  }
+  .title.show{opacity:1;transform:translateY(0);}
+  .title-brand{
+    display:block;
+    font-size:clamp(56px,7vw,110px);
+    line-height:.95;
+    letter-spacing:.005em;
+    color:#d4af37;
+    background:linear-gradient(180deg,#f6e2a6 0%,#dcb648 48%,#b48c24 100%);
+    -webkit-background-clip:text;background-clip:text;
+    -webkit-text-fill-color:transparent;
+  }
+  .title-sub{
+    display:block;
+    margin-top:16px;
+    font-family:var(--sans);font-weight:400;
+    font-size:clamp(18px,2vw,28px);
+    letter-spacing:.38em;
+    color:#ecd7a0;-webkit-text-fill-color:#ecd7a0;
+  }
+
+  /* 一句话介绍：原文一字不改，左侧细金线引导 */
+  .oneliner{
+    margin:24px 0 0;max-width:620px;
+    padding-left:18px;
+    border-left:1px solid rgba(212,175,55,.45);
+    font-size:clamp(14px,1.25vw,16px);line-height:2.05;
+    color:rgba(232,237,245,.86);font-weight:300;letter-spacing:.02em;
+    text-align:left;
+    opacity:0;transform:translateY(10px);
+    transition:opacity 1.1s ease .45s, transform 1.1s ease .45s;
+  }
+  .oneliner.show{opacity:1;transform:translateY(0);}
+  .oneliner b{color:#eed58a;font-weight:500;}
+
+  /* ============ 选择模式（直接展示，页面主行动区） ============ */
+  .cta{
+    margin-top:30px;
+    opacity:0;transform:translateY(12px);
+    transition:opacity 1.1s ease .7s, transform 1.1s ease .7s;
+  }
+  .cta.show{opacity:1;transform:translateY(0);}
+
+  .mode-label{
+    display:flex;align-items:center;gap:12px;
+    margin-bottom:14px;
+    font-family:var(--serif);font-size:15px;font-weight:600;
+    letter-spacing:.2em;color:var(--gold-pale);
+  }
+  .mode-label .en{
+    font-family:var(--mono);font-size:10px;font-weight:400;
+    letter-spacing:.22em;color:rgba(122,172,220,.55);
+  }
+  .mode-label::after{
+    content:"";flex:1;height:1px;
+    background:linear-gradient(90deg,rgba(212,175,55,.34),rgba(212,175,55,0));
+  }
+
+  .mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;}
+  .mode-card{
+    position:relative;display:flex;flex-direction:column;
+    padding:22px 24px 18px;
+    background:linear-gradient(180deg, rgba(14,20,34,.90), rgba(9,13,24,.82));
+    border:1px solid rgba(212,175,55,.24);border-radius:12px;
+    text-decoration:none;
+    box-shadow:0 14px 38px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.04);
+    transition:border-color .3s ease, box-shadow .3s ease, transform .3s ease, background .3s ease;
+  }
+  .mode-card::before{
+    content:"";position:absolute;left:24px;right:24px;top:-1px;height:1px;
+    background:linear-gradient(90deg,rgba(212,175,55,.85),rgba(212,175,55,0));
+    opacity:.55;transition:opacity .3s ease;
+  }
+  .mode-card:hover{
+    border-color:rgba(212,175,55,.72);background:linear-gradient(180deg, rgba(18,25,42,.94), rgba(11,16,28,.88));
+    box-shadow:0 22px 52px rgba(0,0,0,.46), 0 0 0 1px rgba(212,175,55,.18), inset 0 1px 0 rgba(255,255,255,.06);
+    transform:translateY(-4px);
+  }
+  .mode-card:hover::before{opacity:1;}
+  .mode-card::after{
+    content:"↗";position:absolute;top:20px;right:22px;
+    font-size:16px;color:rgba(212,175,55,.55);
+    transition:transform .25s ease, color .25s ease;
+  }
+  .mode-card:hover::after{color:var(--gold);transform:translate(2px,-2px);}
+  .mode-idx{
+    font-family:var(--mono);font-size:10px;letter-spacing:.2em;
+    color:rgba(212,175,55,.66);margin-bottom:10px;
+  }
+  .mode-name{
+    font-family:var(--serif);font-size:23px;font-weight:600;
+    color:var(--gold-pale);letter-spacing:.08em;padding-right:24px;
+  }
+  .mode-desc{
+    flex:1;font-size:13px;color:var(--ink-dim);margin-top:8px;
+    line-height:1.75;font-weight:300;
+  }
+  .mode-file{
+    font-family:var(--mono);font-size:10.5px;color:var(--blue-dim);
+    margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);
+  }
+
+  /* ============ 探索更多：默认收起的次级 tab ============ */
+  .explore{
+    margin-top:20px;
+    animation:riseIn .9s cubic-bezier(.2,.7,.2,1) 1s both;
+  }
+  @keyframes riseIn{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+  .explore-toggle{
+    display:inline-flex;align-items:center;gap:10px;
+    padding:8px 14px;
+    background:transparent;
+    border:1px solid rgba(212,175,55,.22);border-radius:999px;
+    color:rgba(245,230,184,.58);
+    font-family:var(--sans);font-size:12.5px;letter-spacing:.14em;
+    cursor:pointer;
+    transition:border-color .25s ease, color .25s ease, background .25s ease;
+  }
+  .explore-toggle:hover{
+    border-color:rgba(212,175,55,.55);color:var(--gold-pale);
+    background:rgba(212,175,55,.05);
+  }
+  .explore-toggle small{
+    font-family:var(--mono);font-size:10px;letter-spacing:.14em;
+    color:rgba(200,210,225,.45);
+  }
+  .explore-toggle .exp-count{
+    font-family:var(--mono);font-size:10px;letter-spacing:.1em;
+    color:rgba(212,175,55,.55);
+  }
+  .explore-toggle .exp-arrow{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:18px;height:18px;border-radius:50%;
+    border:1px solid rgba(212,175,55,.35);
+    font-family:var(--mono);font-size:12px;line-height:1;
+    color:rgba(212,175,55,.8);
+    transition:transform .3s ease, background .25s ease, color .25s ease;
+  }
+  .explore-toggle.active{
+    border-color:rgba(212,175,55,.5);color:var(--gold-pale);
+    background:rgba(212,175,55,.06);
+  }
+  .explore-toggle.active .exp-arrow{
+    background:rgba(212,175,55,.18);transform:rotate(180deg);
+  }
+
+  .explore-panel{
+    max-height:0;overflow:hidden;opacity:0;
+    transition:max-height .5s ease, opacity .4s ease, margin .4s ease;
+  }
+  .explore-panel.open{max-height:260px;opacity:1;margin-top:14px;}
+  .explore-grid{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+    padding:10px;
+    background:rgba(10,14,24,.62);
+    border:1px solid rgba(212,175,55,.14);border-radius:10px;
+  }
+  .explore-link{
+    display:flex;align-items:center;gap:12px;
+    padding:11px 12px;border-radius:8px;
+    text-decoration:none;color:var(--ink);
+    transition:background .2s ease, box-shadow .2s ease;
+  }
+  .explore-link:hover{background:rgba(212,175,55,.07);box-shadow:inset 2px 0 0 rgba(212,175,55,.7);}
+  .exp-num{
+    flex:none;font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+    color:rgba(212,175,55,.55);
+  }
+  .exp-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .exp-title{
+    font-family:var(--serif);font-size:16px;font-weight:600;
+    letter-spacing:.06em;color:rgba(245,230,184,.86);
+  }
+  .exp-sub{font-size:11.5px;letter-spacing:.04em;color:var(--ink-dim);font-weight:300;}
+  .exp-arrow-r{
+    flex:none;font-size:14px;color:rgba(212,175,55,.45);
+    transition:transform .2s ease, color .2s ease;
+  }
+  .explore-link:hover .exp-title{color:#fff6dd;}
+  .explore-link:hover .exp-arrow-r{color:var(--gold);transform:translate(2px,-2px);}
+
+  /* ============ 响应式 ============ */
+  @media (max-width:900px){
+    #stage{padding:78px 24px 34px;}
+    .main{min-height:calc(100vh - 112px);justify-content:flex-start;}
+    .mode-grid{grid-template-columns:1fr;gap:12px;}
+    .mode-card{padding:16px 18px 14px;transform:none !important;}
+    .mode-name{font-size:20px;}
+    .mode-desc{margin-top:6px;}
+    .mode-file{margin-top:12px;padding-top:10px;}
+    .explore-grid{grid-template-columns:1fr;gap:4px;}
+    .explore-panel.open{max-height:460px;}
+  }
+  @media (max-width:640px){
+    .status-top{padding:14px 16px;font-size:9px;letter-spacing:.12em;}
+    #stage{padding:60px 16px 26px;}
+    .main{min-height:0;}
+    .title{margin-top:14px;}
+    .title-brand{font-size:clamp(46px,14.5vw,68px);}
+    .title-sub{margin-top:12px;font-size:17px;letter-spacing:.28em;}
+    .oneliner{margin-top:18px;padding-left:14px;font-size:13.5px;line-height:1.95;}
+    .cta{margin-top:22px;}
+    .mode-label{font-size:14px;margin-bottom:12px;}
+    .mode-card{padding:15px 16px 13px;}
+    .explore{margin-top:16px;}
+  }
+  @media (max-height:780px) and (min-width:901px){
+    #stage{padding-top:74px;padding-bottom:26px;}
+    .main{min-height:calc(100vh - 100px);}
+    .title-brand{font-size:clamp(52px,6.2vw,88px);}
+    .oneliner{margin-top:18px;}
+    .cta{margin-top:24px;}
+    .mode-card{padding:18px 22px 15px;}
+  }
+
+</style>
+
+<link rel="stylesheet" href="_a11y.css">
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div class="veil"></div>
+
+<div class="status-top">
+  <div class="left">ECONVERSE全球经济模拟沙盘 · ENTRY</div>
+  <div class="right"><span class="blink-dot"></span><span id="status-text">READY</span></div>
+</div>
+
+<!-- ============ 开场舞台：标题 → 直接选择模式 → 探索更多（默认收起） ============ -->
+<div id="stage">
+  <div class="main">
+    <div class="hero">
+      <div class="kicker" id="kicker">宏观经济 · 决策模拟沙盘</div>
+      <h1 class="title" id="title"><span class="title-brand">Econverse</span><span class="title-sub">全球经济模拟沙盘</span></h1>
+
+      <p class="oneliner" id="oneliner">把宏观经济变成可亲手操作的<b>经营沙盘</b> —— 从一家面包店起步，操盘产能、贸易与宏观周期，在决策与复盘中建立系统思维。</p>
+    </div>
+
+    <!-- 选择模式：直接展示三张模式卡 -->
+    <div class="cta" id="cta">
+      <div class="mode-label">选择模式 <span class="en">CHOOSE A MODE</span></div>
+      <div class="mode-grid">
+        <a class="mode-card" href="新手村.html">
+          <span class="mode-idx">01 / STORY</span>
+          <div class="mode-name">新手村</div>
+          <div class="mode-desc">七章剧本引导。第一次玩就选它，边玩边学。</div>
+          <div class="mode-file">→ 新手村.html</div>
+        </a>
+        <a class="mode-card" href="自由沙盘.html">
+          <span class="mode-idx">02 / SANDBOX</span>
+          <div class="mode-name">自由沙盘</div>
+          <div class="mode-desc">深度策略经营。无剧本自由操盘你的商业版图。</div>
+          <div class="mode-file">→ 自由沙盘.html</div>
+        </a>
+        <a class="mode-card" href="教师演示层.html">
+          <span class="mode-idx">03 / CLASSROOM</span>
+          <div class="mode-name">教室界面</div>
+          <div class="mode-desc">教师演示 / 授课。内置对照实验与课堂报告。</div>
+          <div class="mode-file">→ 教师演示层.html</div>
+        </a>
+      </div>
+    </div>
+
+    <!-- 探索更多：默认收起的次级 tab -->
+    <div class="explore">
+      <button class="explore-toggle" id="btn-explore" type="button" aria-expanded="false" aria-controls="explore-panel">
+        <span>探索更多</span>
+        <span class="exp-count">03</span>
+        <small>展开</small>
+        <span class="exp-arrow" aria-hidden="true">+</span>
+      </button>
+      <div class="explore-panel" id="explore-panel">
+        <div class="explore-grid">
+          <a class="btn-manual explore-link" href="亮点手册.html">
+            <span class="exp-num">01</span>
+            <span class="exp-body">
+              <span class="exp-title">产品亮点介绍</span>
+              <span class="exp-sub">亮点手册</span>
+            </span>
+            <span class="exp-arrow-r" aria-hidden="true">↗</span>
+          </a>
+          <a class="btn-manual explore-link" href="现象实验室.html">
+            <span class="exp-num">02</span>
+            <span class="exp-body">
+              <span class="exp-title">现象实验室</span>
+              <span class="exp-sub">亲手验证经济规律</span>
+            </span>
+            <span class="exp-arrow-r" aria-hidden="true">↗</span>
+          </a>
+          <a class="btn-manual explore-link" href="复盘报告（示例）.html">
+            <span class="exp-num">03</span>
+            <span class="exp-body">
+              <span class="exp-title">复盘报告</span>
+              <span class="exp-sub">看复盘总结</span>
+            </span>
+            <span class="exp-arrow-r" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   经济沙盘 · 开场启动页（新版）
+   ---------------------------------------------------------------------
+   1) BACKGROUND  背景引擎（静态层离屏缓存 + 动态层逐帧绘制）
+   2) ENTRANCE    标题/介绍/按钮 入场动画
+   3) MODE        选择模式 → 展开模式面板
+   4) GAME PORT   主世界内容接入端口
+   ===================================================================== */
+
+/* ===================== 1. 背景引擎 ===================== */
+(function backgroundEngine(){
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0, DPR = 1;
+  let staticLayer = null;   // 离屏：深空 + 网格 + 地图 + 城市
+
+  function resize(){
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR);
+    canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    buildStaticLayer();
+  }
+
+  /* 等距圆柱投影 */
+  function project(lon, lat){
+    return { x:(lon + 180) / 360 * W, y:(90 - lat) / 180 * H };
+  }
+
+  /* 世界地图点阵（每格 6°，col=round((lon+180)/6)，共 60×30） */
+  const LAND = [
+    [],                            // 0
+    [[20,27]],                     // 1  格陵兰
+    [[20,27],[39,40]],             // 2  格陵兰 + 新地岛
+    [[2,20],[28,59]],              // 3  阿拉斯加/加拿大 + 欧洲 + 西伯利亚
+    [[2,20],[28,59]],              // 4
+    [[2,20],[28,59]],              // 5
+    [[5,20],[28,59]],              // 6  加拿大 + 欧洲/中亚
+    [[7,19],[28,59]],              // 7  美国 + 欧洲/中东/中国
+    [[7,18],[27,59]],              // 8  美国 + 欧洲/中东/印度/中国/日本
+    [[8,17],[27,59]],              // 9  美国南部 + 非洲北/阿拉伯/印度/中国
+    [[9,16],[27,55]],              // 10 墨西哥 + 非洲/阿拉伯/印度/中国
+    [[10,15],[27,54]],             // 11 中美洲 + 非洲/印度/东南亚
+    [[10,14],[27,53]],             // 12 中美洲 + 非洲/印度/东南亚
+    [[14,24],[27,38],[41,53]],     // 13 南美北部 + 非洲 + 印度/东南亚
+    [[14,24],[27,38],[45,53]],     // 14 南美 + 非洲 + 印尼
+    [[14,24],[27,37],[46,53]],     // 15 南美 + 非洲 + 印尼
+    [[14,23],[27,36],[47,53]],     // 16 南美 + 非洲南 + 印尼
+    [[14,23],[28,35],[48,55]],     // 17 南美 + 非洲南 + 澳洲
+    [[14,22],[29,34],[48,55]],     // 18
+    [[14,21],[30,33],[48,55]],     // 19
+    [[14,20],[30,32],[48,55]],     // 20
+    [[15,19],[48,55]],             // 21 南美南 + 澳洲
+    [[15,18],[48,54]],             // 22
+    [[15,17]],                     // 23 南美尖端
+    [[15,16]],                     // 24
+    [],                            // 25
+    [],                            // 26
+    [[8,50]],                      // 27 南极洲
+    [[8,50]],                      // 28
+    [[8,50]]                       // 29
+  ];
+
+  /* 城市枢纽 */
+  const CITIES = [
+    {name:'纽约',   lon:-74.0, lat:40.7, label:true},
+    {name:'伦敦',   lon:-0.1,  lat:51.5, label:true},
+    {name:'鹿特丹', lon:4.5,   lat:51.9},
+    {name:'迪拜',   lon:55.3,  lat:25.2},
+    {name:'孟买',   lon:72.8,  lat:19.0},
+    {name:'新加坡', lon:103.8, lat:1.35, label:true},
+    {name:'上海',   lon:121.5, lat:31.2, label:true},
+    {name:'香港',   lon:114.2, lat:22.3},
+    {name:'东京',   lon:139.7, lat:35.7},
+    {name:'悉尼',   lon:151.2, lat:-33.9},
+    {name:'旧金山', lon:-122.4,lat:37.8},
+    {name:'圣保罗', lon:-46.6, lat:-23.5},
+    {name:'开普敦', lon:18.4,  lat:-33.9}
+  ];
+
+  /* 贸易航线 */
+  const ROUTES = [
+    ['上海','新加坡'], ['上海','东京'], ['上海','鹿特丹'], ['新加坡','迪拜'],
+    ['新加坡','悉尼'], ['鹿特丹','纽约'], ['香港','旧金山'], ['孟买','迪拜'],
+    ['纽约','圣保罗']
+  ];
+  const city = n => CITIES.find(c => c.name === n);
+  const routeData = ROUTES.map(([a,b]) => {
+    const ca = city(a), cb = city(b);
+    if (!ca || !cb) return null;
+    const p = project(ca.lon, ca.lat);
+    const q = project(cb.lon, cb.lat);
+    const dx = q.x - p.x;
+    const bulge = Math.min(Math.abs(dx) * 0.26, H * 0.15) + 20;
+    const cx = (p.x + q.x) / 2, cy = (p.y + q.y) / 2 - bulge;
+    return {p,q,cx,cy, t:Math.random(), speed:0.0015 + Math.random()*0.0018};
+  }).filter(Boolean);
+  const bez = (r,t) => {
+    const x=(1-t)*(1-t)*r.p.x + 2*(1-t)*t*r.cx + t*t*r.q.x;
+    const y=(1-t)*(1-t)*r.p.y + 2*(1-t)*t*r.cy + t*t*r.q.y;
+    return {x,y};
+  };
+
+  /* 静态层：深空 + 网格 + 地图点阵 + 城市 */
+  function buildStaticLayer(){
+    staticLayer = document.createElement('canvas');
+    staticLayer.width = Math.floor(W * DPR);
+    staticLayer.height = Math.floor(H * DPR);
+    const s = staticLayer.getContext('2d');
+    s.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    // 深空底色
+    const g = s.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#05070d');
+    g.addColorStop(0.55, '#080d18');
+    g.addColorStop(1, '#0a0f1c');
+    s.fillStyle = g; s.fillRect(0, 0, W, H);
+
+    // 经济网格
+    s.strokeStyle = 'rgba(122,172,220,0.055)'; s.lineWidth = 1;
+    const step = 64;
+    s.beginPath();
+    for (let x = 0; x <= W; x += step){ s.moveTo(x,0); s.lineTo(x,H); }
+    for (let y = 0; y <= H; y += step){ s.moveTo(0,y); s.lineTo(W,y); }
+    s.stroke();
+
+    // 参考经纬线（略亮）
+    s.strokeStyle = 'rgba(122,172,220,0.10)';
+    s.beginPath();
+    s.moveTo(W/2, 0); s.lineTo(W/2, H);     // 本初子午线
+    s.moveTo(0, H/2); s.lineTo(W, H/2);     // 赤道
+    s.stroke();
+
+    // 世界地图点阵
+    const cell = W / 60, rowH = H / 30;
+    s.fillStyle = 'rgba(150,190,230,0.20)';
+    for (let r = 0; r < LAND.length; r++){
+      for (const [c0,c1] of LAND[r]){
+        for (let c = c0; c <= c1; c++){
+          const x = c*cell + cell*0.5 + (Math.random()-0.5)*cell*0.34;
+          const y = r*rowH + rowH*0.5 + (Math.random()-0.5)*rowH*0.34;
+          s.fillRect(x, y, 1.3, 1.3);
+        }
+      }
+    }
+
+    // 城市节点 + 标签
+    for (const c of CITIES){
+      const p = project(c.lon, c.lat);
+      s.fillStyle = 'rgba(212,175,55,0.30)';
+      s.beginPath(); s.arc(p.x, p.y, 4.2, 0, Math.PI*2); s.fill();
+      s.fillStyle = 'rgba(212,175,55,0.72)';
+      s.beginPath(); s.arc(p.x, p.y, 1.5, 0, Math.PI*2); s.fill();
+      if (c.label){
+        s.fillStyle = 'rgba(160,190,225,0.55)';
+        s.font = '9px "JetBrains Mono", monospace';
+        s.fillText(c.name, p.x + 6, p.y - 6);
+      }
+    }
+  }
+
+  /* 动态：漂浮金色粒子 */
+  const particles = [];
+  for (let i = 0; i < 44; i++){
+    particles.push({
+      x:Math.random(), y:Math.random(),
+      vy:-(0.00006 + Math.random()*0.00012),
+      wob:Math.random()*Math.PI*2,
+      r:Math.random()*1.3+0.4,
+      a:Math.random()*0.45+0.15
+    });
+  }
+  function drawParticles(dt){
+    for (const p of particles){
+      p.y += p.vy * dt;
+      if (p.y < -0.01){ p.y = 1.01; p.x = Math.random(); }
+      const x = p.x * W + Math.sin(p.wob + performance.now()*0.0005) * 6;
+      const y = p.y * H;
+      ctx.fillStyle = 'rgba(255,222,150,' + p.a + ')';
+      ctx.beginPath(); ctx.arc(x, y, p.r, 0, Math.PI*2); ctx.fill();
+    }
+  }
+
+  /* 动态：贸易航线 */
+  function drawRoutes(){
+    for (const r of routeData){
+      ctx.strokeStyle = 'rgba(212,175,55,0.14)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(r.p.x, r.p.y);
+      ctx.quadraticCurveTo(r.cx, r.cy, r.q.x, r.q.y); ctx.stroke();
+
+      const pt = bez(r, r.t);
+      const grad = ctx.createRadialGradient(pt.x, pt.y, 0, pt.x, pt.y, 5);
+      grad.addColorStop(0, 'rgba(255,222,150,0.95)');
+      grad.addColorStop(1, 'rgba(212,175,55,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 5, 0, Math.PI*2); ctx.fill();
+
+      r.t += r.speed; if (r.t > 1) r.t = 0;
+    }
+  }
+
+  /* 动态：经济曲线 */
+  let phase = 0;
+  function drawCurves(){
+    phase += 0.0035; if (phase > Math.PI*2) phase -= Math.PI*2;
+    const baseY = H * 0.80, amp = H * 0.04;
+
+    for (let k = 0; k < 3; k++){
+      ctx.strokeStyle = 'rgba(122,172,220,' + (0.12 - k*0.03) + ')'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 8){
+        const t = x/W;
+        const y = baseY + Math.sin(t*Math.PI*(2+k) + phase*(1+k*0.4))*amp*(0.6+k*0.2)
+                    + Math.sin(t*Math.PI*6 + phase*2)*amp*0.22;
+        x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+
+    const gold = t => baseY + Math.sin(t*Math.PI*3 + phase)*amp*0.8 + Math.sin(t*Math.PI*7 + phase*1.6)*amp*0.25;
+    const grad = ctx.createLinearGradient(0, baseY-amp*1.4, 0, baseY+amp*1.4);
+    grad.addColorStop(0,'rgba(212,175,55,0)');
+    grad.addColorStop(0.5,'rgba(212,175,55,0.26)');
+    grad.addColorStop(1,'rgba(212,175,55,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8){ const y = gold(x/W); x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y); }
+    ctx.lineTo(W, baseY+amp*1.4); ctx.lineTo(0, baseY+amp*1.4); ctx.closePath(); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(212,175,55,0.35)'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 8){ const y = gold(x/W); x===0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y); }
+    ctx.stroke();
+  }
+
+  let last = performance.now();
+  function loop(now){
+    const dt = Math.min(now - last, 64); last = now;
+    ctx.drawImage(staticLayer, 0, 0, W, H);
+    drawRoutes();
+    drawCurves();
+    drawParticles(dt);
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+
+/* ===================== 2. 入场动画 + 3. 探索更多面板 ===================== */
+(function entrance(){
+  requestAnimationFrame(() => {
+    document.getElementById('kicker').classList.add('show');
+    setTimeout(() => document.getElementById('title').classList.add('show'), 260);
+    setTimeout(() => document.getElementById('oneliner').classList.add('show'), 560);
+    setTimeout(() => document.getElementById('cta').classList.add('show'), 820);
+  });
+
+  /* 探索更多：默认收起，点击展开 */
+  const btn = document.getElementById('btn-explore');
+  const panel = document.getElementById('explore-panel');
+  if (btn && panel) btn.addEventListener('click', () => {
+    const open = panel.classList.toggle('open');
+    btn.classList.toggle('active', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    const tag = btn.querySelector('small');
+    if (tag) tag.textContent = open ? '收起' : '展开';
+  });
+
+  /* 进入自由沙盘 = 全功能解锁（无视新手村教学进度，4 tab 全开） */
+  document.querySelectorAll('a[href$="自由沙盘.html"]').forEach(a => {
+    a.addEventListener('click', () => { try { localStorage.setItem('gp_sandbox_force_unlock', '1'); } catch (e) {} });
+  });
+})();
+
+/* ===================== 4. 主世界内容接入端口 ===================== */
+/**
+ * 全局游戏入口对象 —— 后续所有游戏内容（主世界经营、产业升级、贸易航线、
+ * 宏观事件、成就勋章等）均通过此对象挂载与扩展。
+ */
+window.EconomicSandbox = {
+  version: '1.0.0',
+  state: {
+    turn: 1, capital: 1000000, inflation: 0.023, tariff: 0, routes: 0,
+    company: '面包工坊', level: 1
+  },
+  scenes: {},
+
+  enterGame(target){
+    target = target || '自由沙盘.html';
+    window.location.href = target;
+  },
+
+  registerScene(name, fn){ this.scenes[name] = fn; return this; },
+  runScene(name, ...args){
+    if (this.scenes[name]) return this.scenes[name](...args);
+    console.warn('[EconomicSandbox] 未注册场景: ' + name);
+  },
+  loadModule(src){
+    const s = document.createElement('script');
+    s.src = src; s.async = true;
+    document.head.appendChild(s);
+    return s;
+  },
+
+  _listeners: {},
+  on(evt, fn){ (this._listeners[evt] = this._listeners[evt] || []).push(fn); return this; },
+  emit(evt, data){ (this._listeners[evt] || []).forEach(fn => fn(data)); }
+};
+</script>
+</body>
+</html>

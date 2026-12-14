@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>现象实验室 · Econverse全球经济模拟沙盘</title>
+<style>
+  :root{
+    --bg:#05070d; --bg2:#0a0e18; --panel:rgba(16,20,31,0.78); --panel2:rgba(26,31,46,0.6);
+    --border:rgba(120,150,210,0.22); --border-strong:rgba(150,180,240,0.4);
+    --gold:#d4af37; --gold2:#f5e6b8; --blue:#5b9bff; --text:#e8edf7; --muted:#9aa6c2;
+    --green:#52d6a4; --cyan:#46d6e0; --purple:#b58cff; --red:#ff7a7a; --gray:#8a93ad;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  body{background:
+    radial-gradient(1200px 700px at 15% -10%, rgba(212,175,55,0.10), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(180,140,60,0.16), transparent 55%),
+    linear-gradient(180deg,var(--bg),var(--bg2));min-height:100vh;}
+  header{padding:34px 28px 14px;max-width:1280px;margin:0 auto;}
+  .brand{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,var(--gold),#8a6a12);
+    display:flex;align-items:center;justify-content:center;font-size:24px;box-shadow:0 6px 20px rgba(231,198,107,0.3);}
+  h1{font-size:30px;margin:0;letter-spacing:1px;}
+  h1 small{color:var(--gold);font-size:16px;font-weight:500;margin-left:8px;}
+  .sub{color:var(--muted);margin-top:8px;font-size:14.5px;line-height:1.6;max-width:880px;}
+  .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:18px auto 0;max-width:1280px;padding:0 28px;}
+  .search{flex:1;min-width:220px;background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:11px 14px;color:var(--text);font-size:14px;outline:none;}
+  .search:focus{border-color:var(--gold);}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{padding:7px 13px;border-radius:20px;background:var(--panel2);border:1px solid var(--border);
+    color:var(--muted);font-size:13px;cursor:pointer;transition:.15s;user-select:none;}
+  .chip:hover{color:var(--text);}
+  .chip.on{background:linear-gradient(135deg,rgba(231,198,107,0.22),rgba(91,155,255,0.18));
+    border-color:var(--gold);color:var(--gold2);}
+  .count{color:var(--muted);font-size:13px;margin:14px auto 0;max-width:1280px;padding:0 28px;}
+  .grid{max-width:1280px;margin:10px auto 60px;padding:0 28px;display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:16px;}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;
+    cursor:pointer;transition:.18s;position:relative;overflow:hidden;}
+  .card:hover{transform:translateY(-3px);border-color:var(--border-strong);
+    box-shadow:0 10px 30px rgba(0,0,0,0.35);}
+  .card .ic{font-size:26px;margin-bottom:8px;}
+  .card h3{margin:0 0 6px;font-size:17px;}
+  .card .tag{display:inline-block;font-size:11.5px;padding:3px 9px;border-radius:6px;margin-bottom:10px;}
+  .card p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;}
+  .card .go{position:absolute;top:14px;right:14px;font-size:11px;color:var(--blue);opacity:.7;}
+  /* modal */
+  .mask{position:fixed;inset:0;background:rgba(4,7,15,0.72);backdrop-filter:blur(4px);
+    display:none;align-items:center;justify-content:center;z-index:50;padding:24px;}
+  .mask.show{display:flex;}
+  .modal{background:linear-gradient(180deg,#121a30,#0d1426);border:1px solid var(--border-strong);
+    border-radius:18px;max-width:880px;width:100%;max-height:88vh;overflow:auto;padding:26px 28px;}
+  .modal h2{margin:0 0 4px;font-size:23px;display:flex;align-items:center;gap:10px;}
+  .modal .mtag{font-size:12px;padding:3px 10px;border-radius:6px;}
+  .modal .desc{color:var(--muted);line-height:1.7;font-size:14.5px;margin:14px 0;}
+  .modal .theory{background:var(--panel2);border-left:3px solid var(--gold);padding:10px 14px;
+    border-radius:0 8px 8px 0;font-size:13.5px;color:#d8deef;margin:14px 0;}
+  .sect-title{font-size:13px;color:var(--gold2);letter-spacing:1px;margin:20px 0 10px;text-transform:uppercase;}
+  .steps{list-style:none;padding:0;margin:0;counter-reset:s;}
+  .steps li{position:relative;padding:9px 12px 9px 42px;background:var(--panel2);border:1px solid var(--border);
+    border-radius:9px;margin-bottom:8px;font-size:13.5px;counter-increment:s;}
+  .steps li::before{content:counter(s);position:absolute;left:12px;top:9px;width:20px;height:20px;
+    background:linear-gradient(135deg,var(--gold),#8a6a12);color:#1a1206;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+  .demo-bar{display:flex;gap:12px;align-items:center;margin:14px 0;}
+  .btn-demo{background:linear-gradient(135deg,var(--gold),#c79a2e);color:#1a1206;border:none;
+    padding:12px 22px;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;transition:.15s;}
+  .btn-demo:hover{filter:brightness(1.08);box-shadow:0 6px 18px rgba(231,198,107,0.35);}
+  .btn-demo:disabled{opacity:.5;cursor:default;}
+  .btn-game{background:var(--panel2);border:1px solid var(--border);color:var(--text);
+    padding:12px 18px;border-radius:10px;font-size:14px;cursor:pointer;text-decoration:none;}
+  .btn-game:hover{border-color:var(--blue);}
+  .runlog{max-height:200px;overflow:auto;background:#0a1020;border:1px solid var(--border);
+    border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.9;font-family:"SFMono-Regular",Consolas,monospace;}
+  .runlog .ln{opacity:0;animation:fade .35s forwards;}
+  @keyframes fade{to{opacity:1;}}
+  .verdict{margin:14px 0;padding:12px 16px;border-radius:10px;font-size:14.5px;font-weight:600;}
+  .verdict.ok{background:rgba(82,214,164,0.12);border:1px solid rgba(82,214,164,0.4);color:var(--green);}
+  .verdict.info{background:rgba(91,155,255,0.1);border:1px solid rgba(91,155,255,0.35);color:var(--blue);}
+  .mtable{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px;}
+  .mtable th,.mtable td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--border);}
+  .mtable th:first-child,.mtable td:first-child{text-align:left;color:var(--muted);}
+  .mtable thead th{color:var(--gold2);font-weight:600;border-bottom:1px solid var(--border-strong);}
+  .mtable td.delta-up{color:var(--red);} .mtable td.delta-down{color:var(--green);}
+  .mtable tr.hl{background:rgba(231,198,107,0.08);}
+  .mtable tr.hl td:first-child{color:var(--gold2);font-weight:600;}
+  .concl{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:14px 16px;
+    font-size:14px;line-height:1.75;margin-top:14px;color:#dde3f3;}
+  .close{position:sticky;top:0;float:right;background:var(--panel2);border:1px solid var(--border);
+    color:var(--muted);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px;}
+  .close:hover{color:var(--text);}
+  .err{color:var(--red);padding:20px;font-size:14px;}
+  .legend{font-size:12px;color:var(--muted);margin-top:6px;}
+  .legend b{color:var(--gold2);}
+</style>
+
+<link rel="stylesheet" href="_a11y.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">🧪</div>
+    <h1>现象实验室 <small>PHENOMENON LAB</small></h1>
+  </div>
+  <p class="sub">有些经济现象，纯靠手动点击不一定能触发；这里由<b style="color:var(--gold2)">系统帮你跑出来</b>。
+  每一个方块都是你的模型能模拟的真实经济规律——点开看原理，再点「一键演示」，引擎会在后台<b style="color:var(--gold2)">真实重演</b>你操作的每一步，
+  并把「操作前 → 操作后」的全套指标摊开在你面前。不再黑盒：你看得到是哪一步、哪个数字，导致了这个现象。</p>
+</header>
+
+<div class="toolbar">
+  <input class="search" id="search" placeholder="搜索现象：货币创造、边际报酬、贬值、危机传染…">
+  <div class="chips" id="chips"></div>
+</div>
+<div class="count" id="count"></div>
+<div class="grid" id="grid"></div>
+
+<div class="mask" id="mask">
+  <div class="modal" id="modal"></div>
+</div>
+
+<!-- 引擎核心（无头可跑，不引 UI 脚本以免 DOM 副作用） -->
+<script src="js/engine/rng.js"></script>
+<script src="js/engine/ledger.js"></script>
+<script src="js/engine/firm.js"></script>
+<script src="js/engine/market.js"></script>
+<script src="js/engine/ai.js"></script>
+<script src="js/engine/bank.js"></script>
+<script src="js/engine/macro.js"></script>
+<script src="js/engine/world.js"></script>
+<script src="js/engine/policy.js"></script>
+<script src="js/engine/finance.js"></script>
+<script src="js/engine/crisis.js"></script>
+<script src="js/engine/theory.js"></script>
+<script src="js/engine/review.js"></script>
+<script src="js/engine/experiment-report.js"></script>
+<script src="js/engine/scenarios.js"></script>
+<script src="js/engine/achievements.js"></script>
+<script src="js/engine/engine.js"></script>
+<script src="js/engine/decision-log.js"></script>
+<!-- 教师剧本数据（纯数据 IIFE，无 DOM 依赖，供实验室「基线 vs 注入」对照复用） -->
+<script src="js/demo/demo-scripts.js"></script>
+
+<script>
+/* ============ 引擎自检 ============ */
+const GP = window.GP || globalThis.GP;
+if(!GP || !GP.Engine){ document.body.innerHTML='<div class="err">⚠️ 引擎未加载。请通过本地服务器或确保 js/engine 路径正确后打开本页。</div>'; }
+
+/* ============ 指标采集 ============ */
+function moneySupply(e){ try{ return Math.round(e.ledger.moneySupply()); }catch(_){ return null; } }
+function metrics(e){
+  const s=e.snapshot(); const f0=e.firms[0];
+  const totalSales=e.firms.reduce((a,f)=>a+(f.sales||0),0);
+  return {
+    M: moneySupply(e),
+    priceIndex: Math.round(s.market.priceIndex),
+    fx: +s.trade.fx.toFixed(2),
+    freight: +s.world.freightIndex.toFixed(2),
+    foreignNet: Math.round(s.trade.foreignNet),
+    unemp: Math.round((s.macro.unemployment||0)*100),
+    phase: s.macro.phase,
+    dMul: +s.macro.demandMultiplier.toFixed(2),
+    sales: Math.round(f0.sales||0),
+    workers: f0.workers||0,
+    spw: +((f0.sales||0)/Math.max(1,f0.workers||1)).toFixed(1),
+    profit: Math.round(f0.profit||0),
+    price: f0.price||0,
+    share: totalSales>0? Math.round((f0.sales||0)/totalSales*100):0,
+    avgCost: (f0.sales||0)>0? +(((f0.revenue||0)-(f0.profit||0))/(f0.sales||0)).toFixed(2):0,
+    cash: Math.round(f0.cash||0),
+    crisis: e.events.filter(x=>x.type==='crisis').length,
+    rate: (e.policy&&(e.policy.rate!=null?e.policy.rate:e.policy.baseRate)!=null)? (e.policy.rate!=null?e.policy.rate:e.policy.baseRate):null
+  };
+}
+const MLABEL={
+  M:'货币供应量 M',priceIndex:'物价指数',fx:'汇率',freight:'运价指数',foreignNet:'外国净头寸',
+  unemp:'失业率 %',phase:'宏观阶段',dMul:'需求乘数',sales:'本企业销量',workers:'工人',spw:'单人工销量',
+  profit:'利润',price:'售价',share:'市占率 %',avgCost:'单位成本',cash:'现金',crisis:'危机次数',rate:'政策利率'
+};
+
+/* ============ 配方驱动 ============ */
+function runRecipe(e, recipe, ctx){
+  const log=[];
+  for(const op of recipe){
+    if(op.t==='scn'){ GP.applyScenario(e, op.id); log.push('🌐 系统注入情景：'+(op.label||op.id)); }
+    else if(op.t==='mark'){ if(ctx) ctx.before=metrics(e); log.push('📌 记录此刻为「操作前」基准'); }
+    else if(op.t==='set'){
+      if(op.cash!=null) e.firms[0].cash=op.cash;
+      if(op.bread!=null) e.firms[0].bread=op.bread;
+      if(op.flour!=null) e.firms[0].addFlour(op.flour);
+      if(op.flourSet!=null) e.firms[0].flourInv=[{qty:op.flourSet,price:0}];
+      if(op.workers!=null) e.firms[0].workers=op.workers;
+      if(op.idleOthers) e.firms.slice(1).forEach(f=>{f.workers=0;});
+      if(op.dominate){ e.firms.slice(1).forEach(f=>f.workers=1); e.firms[0].workers=8; }
+      if(op.fx!=null) e.fx=op.fx;
+      if(op.depression) e.macro.phase='depression';
+      log.push(op.note||'⚙️ 初始条件设定');
+    }
+    else if(op.t==='cmd'){ e.command('p', op.c); log.push('▶ '+op.label); }
+    else if(op.t==='step'){ for(let i=0;i<op.n;i++) e.step(); log.push('⏭ 推进 '+op.n+' 天'); }
+  }
+  return log;
+}
+
+/* ============ 现象数据 ============ */
+const CATS=[
+  {id:'all',name:'全部',color:'var(--gold)'},
+  {id:'货币银行',name:'货币银行',color:'var(--gold)'},
+  {id:'微观市场',name:'微观市场',color:'var(--blue)'},
+  {id:'产业成长',name:'产业成长',color:'var(--green)'},
+  {id:'国际贸易',name:'国际贸易',color:'var(--cyan)'},
+  {id:'宏观政策',name:'宏观政策',color:'var(--purple)'},
+  {id:'金融危机',name:'金融危机',color:'var(--red)'},
+  {id:'基础规律',name:'基础规律',color:'var(--gray)'},
+  {id:'教师剧本',name:'教师剧本',color:'#ff9d5c'},
+];
+
+const P=[
+ /* ---- 货币银行 ---- */
+ {cat:'货币银行',ic:'🪙',name:'内生货币创造',theory:'货币银行学 · 存款派生',
+  desc:'你向银行借一笔钱，银行并不是把别人的存款搬给你，而是在你的账户上「凭空」记一笔存款。贷款创造存款——钱是借出来的，不是印出来的。',
+  steps:['向银行借款 2000','推进 1 天，看货币供应量变化'],
+  recipe:[{t:'cmd',c:{type:'borrow',qty:2000},label:'向银行借款 2000'}],
+  target:'money_creation', prove:{key:'cash',dir:'up'},
+  concl:b=>a=>`你借的 2000 并没有「从谁口袋里拿出来」，而是银行在你的账上创造了等量存款。看指标表：<b>货币供应量 M 从 ${b.M} 跳到 ${a.M}</b>——这就是「贷款创造存款」。整个系统的钱，绝大部分是这样被「借」出来的。`,
+  game:'自由沙盘.html', demo:'money'},
+
+ {cat:'货币银行',ic:'🕳️',name:'货币消灭',theory:'货币银行学 · 存款注销',
+  desc:'当你还款，银行把你账户上的存款核销掉。借债生钱，还债灭钱——货币总量随信贷收缩而减少。',
+  steps:['先借款 2000 创造一笔存款','再还款 2000 把这笔存款注销','推进 1 天，看 M 回落'],
+  recipe:[{t:'cmd',c:{type:'borrow',qty:2000},label:'先借款 2000（创造存款）'},{t:'step',n:1},{t:'mark'},{t:'cmd',c:{type:'repay',qty:2000},label:'再还款 2000（注销存款）'}],
+  target:'money_destruction', prove:{key:'cash',dir:'down'},
+  concl:b=>a=>`贷款创造的存款，在还款时被原路注销。<b>货币供应量 M 从 ${b.M} 回落到 ${a.M}</b>。记住：货币守恒不是「总量不变」，而是「每一元存款都对应一笔贷款」——贷生钱、还灭钱。`,
+  game:'自由沙盘.html'},
+
+ {cat:'货币银行',ic:'⚖️',name:'杠杆的双刃',theory:'公司理财 · 财务杠杆',
+  desc:'借钱放大你的规模：景气时，利息被利润覆盖，ROE 飙升；一旦周期反转，亏损同样被放大。杠杆是双刃剑。',
+  steps:['系统注入「石油危机」衰退情景','把对手设为弱小、自己做大做强','在低迷期仍借款扩张','推进数天，观察物价与规模被信贷推高'],
+  recipe:[{t:'scn',id:'oil1973',label:'石油危机（衰退）'},{t:'set',dominate:true,flour:500,note:'设定：你 8 人、对手各 1 人、备面粉 500'},{t:'step',n:8},{t:'cmd',c:{type:'borrow',qty:2000},label:'低迷期借款 2000 扩张'},{t:'step',n:1}],
+  prove:{key:'priceIndex',dir:'up'},
+  concl:b=>a=>`杠杆让信贷直接转化为购买力与物价压力。<b>物价指数从 ${b.priceIndex} 升到 ${a.priceIndex}</b>，同时你的资产规模（M 相关）被放大。景气时这叫「放大盈利」，但脚本里你正处于衰退——若订单没跟上，同样的杠杆会放大亏损。这就是双刃。`,
+  game:'自由沙盘.html', demo:'leverage'},
+
+ {cat:'货币银行',ic:'🎢',name:'信贷周期',theory:'宏观经济学 · 金融周期',
+  desc:'宽松信贷→资产泡沫→过度负债→危机破裂。繁荣与萧条，往往由信贷的扩张与收缩驱动。',
+  steps:['系统注入「90 年代全球化」信贷狂潮','在狂热期连续借款','推进约 16 天，看危机如何爆发'],
+  recipe:[{t:'scn',id:'global90s',label:'90 年代全球化（信贷狂潮）'},{t:'step',n:16},{t:'cmd',c:{type:'borrow',qty:3000},label:'狂热期借款 3000'},{t:'step',n:1}],
+  prove:{key:'crisis',dir:'up'},
+  concl:b=>a=>`信贷狂潮下系统自发滋生泡沫。<b>危机事件从 ${b.crisis} 次爆发到 ${a.crisis} 次</b>。当大家都借钱扩产、价格越炒越高，任何一点需求回落都会戳破杠杆——繁荣与萧条，本质是同一股信贷潮的两面。`,
+  game:'自由沙盘.html'},
+
+ /* ---- 微观市场 ---- */
+ {cat:'微观市场',ic:'📉',name:'边际报酬递减',theory:'微观经济学 · 生产函数',
+  desc:'工人不是越多越好。前几个工人产出猛增，再往后，每多雇一个人带来的额外销量越来越少——边际报酬递减。',
+  steps:['推进几天到正常经营','一次性招收 8 名工人','推进 3 天，看「单人工销量」如何下滑'],
+  recipe:[{t:'set',flourSet:120,workers:4,note:'面粉仅 120（产能受限）、工人 4'},{t:'step',n:2},{t:'cmd',c:{type:'hire',qty:8},label:'一次性招 8 人（共 12 人）'},{t:'step',n:2}],
+  prove:{key:'spw',dir:'down'},
+  concl:b=>a=>`人多了，但每个人分摊到的销量变少。<b>单人工销量从 ${b.spw} 降到 ${a.spw}</b>。第 1 个工人可能顶起半边天，第 8 个工人却闲着——这就是边际报酬递减，也是「为什么不能无脑堆人」。`,
+  game:'新手村.html'},
+
+ {cat:'微观市场',ic:'🏭',name:'规模经济',theory:'产业组织 · 规模报酬',
+  desc:'多开门店摊薄固定成本，再建中央厨房统一供货——产量越大，单位成本越低。',
+  steps:['给自己充值 20000 现金','开第 1 家门店','推进 4 天','再开第 2 家门店','推进 4 天','建中央厨房','看单位成本下降'],
+  recipe:[{t:'set',cash:20000,flour:500,workers:4,note:'初始：现金 20000、面粉 500、工人 4'},{t:'cmd',c:{type:'openStore'},label:'开第 1 家门店'},{t:'step',n:4},{t:'cmd',c:{type:'openStore'},label:'开第 2 家门店'},{t:'step',n:4},{t:'cmd',c:{type:'openCentralKitchen'},label:'建中央厨房'},{t:'step',n:1}],
+  prove:null,
+  concl:b=>a=>`门店与中央厨房让你用同一套供应链服务更多门店。<b>看数据表：总销量从 ${b.sales} 升到 ${a.sales}、利润从 ${b.profit} 升到 ${a.profit}</b>——规模扩大摊薄了固定投入，总产出与利润随规模增长。这就是「大者恒大」的规模红利（本系统里单位成本近似恒定，红利主要体现在覆盖面上）。`,
+  game:'自由沙盘.html'},
+
+ {cat:'微观市场',ic:'👑',name:'市场势力',theory:'产业组织 · 垄断定价',
+  desc:'当对手全部停工，你成了唯一卖家，就能把价格抬到成本之上还不丢客户——市场势力（垄断租金）。',
+  steps:['让所有对手停工（工人归零）','推进 3 天让你独占市场','把售价抬到 18','看市占率与利润如何变化'],
+  recipe:[{t:'set',idleOthers:true,flour:400,workers:4,note:'设定：对手全部停工、自己备面粉 400 工人 4'},{t:'step',n:3},{t:'cmd',c:{type:'setPrice',price:18},label:'抬价到 18'},{t:'step',n:1}],
+  prove:{key:'share',dir:'up'},
+  concl:b=>a=>`对手消失，你通吃。<b>市占率从 ${b.share}% 升到 ${a.share}%</b>，高价下利润仍厚。这就是市场势力：没有竞争，价格由你定，消费者剩余被拿走（哈伯格三角）。`,
+  game:'自由沙盘.html'},
+
+ {cat:'微观市场',ic:'⚔️',name:'反垄断',theory:'产业组织 · 竞争效应',
+  desc:'竞争回来，你的份额就被分走、不能随意提价——反垄断让市场更有效，消费者得益。',
+  steps:['正常经营（对手活跃）','把售价抬到 18 试探','推进 1 天，看份额被竞争分走'],
+  recipe:[{t:'set',flour:400,workers:4,note:'备面粉 400、工人 4'},{t:'step',n:3},{t:'cmd',c:{type:'setPrice',price:18},label:'抬价到 18'},{t:'step',n:1}],
+  prove:{key:'share',dir:'down'},
+  concl:b=>a=>`对手还在场，你一涨价客户就跑。<b>市占率从 ${b.share}% 降到 ${a.share}%</b>。竞争是顾客的朋友：它限制了你的定价权，逼你把价格压回合理区间。`,
+  game:'自由沙盘.html'},
+
+ {cat:'微观市场',ic:'🔗',name:'纵向一体化',theory:'产业组织 · 交易成本',
+  desc:'自建磨坊自己磨面粉，绕开中间商加价——把外部市场变成内部环节，降低总成本。',
+  steps:['给自己充值 20000 现金','建面粉磨坊','推进 2 天，看单位成本被压低'],
+  recipe:[{t:'set',cash:20000,flour:400,workers:4,note:'初始：现金 20000、面粉 400、工人 4'},{t:'cmd',c:{type:'buildMillFlour'},label:'建面粉磨坊（自供面粉）'},{t:'step',n:2}],
+  prove:null,
+  concl:b=>a=>`自己磨粉，把外部交易变成内部环节。<b>看数据表：建磨坊后利润从 ${b.profit} 升到 ${a.profit}</b>——纵向一体化用「企业内部协调」替代「市场交易」，绕开中间加价、压低对外部供应商的依赖。当中间环节加价越高，自己干越划算。`,
+  game:'自由沙盘.html'},
+
+ {cat:'微观市场',ic:'💡',name:'成本与利润',theory:'微观经济学 · 利润最大化',
+  desc:'最朴素的规律：售价高于单位成本就赚钱，提价（在需求弹性内）能放大单位利润。',
+  steps:['正常经营','把售价抬到 20','推进 1 天，看利润变化'],
+  recipe:[{t:'set',flour:400,workers:4,note:'备面粉 400、工人 4'},{t:'step',n:3},{t:'cmd',c:{type:'setPrice',price:20},label:'提价到 20'},{t:'step',n:1}],
+  prove:{key:'profit',dir:'up'},
+  concl:b=>a=>`价格直接落在利润上。<b>利润从 ${b.profit} 升到 ${a.profit}</b>。但注意：提价会掉销量（需求曲线），所以存在「最优价格」——这正是下一关要亲手撞见的。`,
+  game:'新手村.html'},
+
+ {cat:'微观市场',ic:'📊',name:'需求曲线',theory:'微观经济学 · 需求定律',
+  desc:'价高量跌、价低量涨。同一个人，面对不同价格会买不同数量——这就是需求曲线。',
+  steps:['经营几天','先把价设到 9（便宜）','推进 1 天记录销量','再把价设到 15（贵）','推进 1 天，看销量如何被价格压低'],
+  recipe:[{t:'set',flour:3000,workers:10,note:'备足面粉 3000、工人 10（产能充裕）'},{t:'step',n:2},{t:'cmd',c:{type:'setPrice',price:6},label:'定价 6（很便宜）'},{t:'step',n:1},{t:'cmd',c:{type:'setPrice',price:20},label:'定价 20（很贵）'},{t:'step',n:1}],
+  prove:null,
+  concl:b=>a=>`同一家企业，价格不同，卖出的数量通常也不同。<b>看数据表：低价日销量 ${b.sales}、高价日销量 ${a.sales}</b>。把每天（价,量）连成线，就是需求曲线——价↓量↑，永不变。单日数据会受随机需求扰动，可在游戏里多试几天观察更稳的趋势。`,
+  game:'新手村.html'},
+
+ /* ---- 产业成长 ---- */
+ {cat:'产业成长',ic:'🏗️',name:'产业链成长',theory:'产业经济学 · 价值链',
+  desc:'从单店 → 多店 → 中央厨房 → 自建磨坊，企业沿价值链向上整合，降本增效、构筑壁垒。',
+  steps:['充值 20000','开 2 家门店','建中央厨房','再建磨坊自供','看一体化如何压低单位成本'],
+  recipe:[{t:'set',cash:20000,flour:500,workers:4,note:'初始：现金 20000、面粉 500、工人 4'},{t:'cmd',c:{type:'openStore'},label:'开第 1 家门店'},{t:'step',n:3},{t:'cmd',c:{type:'openStore'},label:'开第 2 家门店'},{t:'step',n:3},{t:'cmd',c:{type:'openCentralKitchen'},label:'建中央厨房'},{t:'step',n:2},{t:'cmd',c:{type:'buildMillFlour'},label:'建面粉磨坊'},{t:'step',n:1}],
+  prove:null,
+  concl:b=>a=>`沿价值链一路向上整合。<b>看数据表：产业链建成后利润从 ${b.profit} 升到 ${a.profit}、销量从 ${b.sales} 升到 ${a.sales}</b>——每一环整合都减少对外部的倚赖、增厚利润，产业链越长、整合越深，护城河越宽。`,
+  game:'自由沙盘.html'},
+
+ /* ---- 国际贸易 ---- */
+ {cat:'国际贸易',ic:'🌍',name:'比较优势',theory:'国际贸易 · 李嘉图模型',
+  desc:'你资本/技术强，对手劳动力便宜。向劳动力大国出口面包、从资源国进口原料，各自做自己最擅长的——总产出更大。',
+  steps:['经营几天并备好库存','把汇率设到 7','向劳动力大国出口 40 个面包','推进 1 天，看跨境生意的盈利'],
+  recipe:[{t:'step',n:4},{t:'set',bread:400,note:'备好面包库存 400'},{t:'cmd',c:{type:'setFx',fx:7},label:'汇率设为 7'},{t:'cmd',c:{type:'exportGoods',good:'bread',country:'labor',qty:40},label:'向劳动力大国出口面包 40'},{t:'step',n:1}],
+  prove:{key:'profit',dir:'up'},
+  concl:b=>a=>`向「劳动力丰裕」的国家出口你「资本/技术密集型」的面包，赚的是比较优势的钱。<b>利润从 ${b.profit} 升到 ${a.profit}</b>。贸易不是零和：各自专注优势，双方都更好。`,
+  game:'自由沙盘.html'},
+
+ {cat:'国际贸易',ic:'📈',name:'贬值促出口',theory:'国际金融 · 汇率传递',
+  desc:'本币贬值，你的商品在外币计价下变便宜，海外订单涌来——贬值刺激出口。',
+  steps:['经营并备货','把汇率从 7 贬到 9','出口 30 个面包、进口 300 小麦','推进 5 天，看汇率与出口'],
+  recipe:[{t:'step',n:6},{t:'set',bread:500,note:'备好面包库存 500'},{t:'cmd',c:{type:'setFx',fx:9},label:'本币贬值：汇率 7→9'},{t:'cmd',c:{type:'exportGoods',good:'bread',country:'resource',qty:30},label:'出口面包 30'},{t:'cmd',c:{type:'importGoods',good:'wheat',country:'resource',qty:300},label:'进口小麦 300'},{t:'step',n:5}],
+  target:'devaluation_export', prove:{key:'fx',dir:'up'},
+  concl:b=>a=>`本币更「便宜」了。<b>汇率从 ${b.fx} 升到 ${a.fx}</b>（数值变大=本币贬值）。以外币看，你的面包更便宜，订单更容易来。这就是「贬值促出口」——也是贸易战里汇率那把刀。`,
+  game:'自由沙盘.html'},
+
+ {cat:'国际贸易',ic:'📥',name:'升值促进口',theory:'国际金融 · 购买力平价',
+  desc:'本币升值，外国货用本币算更便宜，进口成本下降——升值利好进口。',
+  steps:['经营并备货','把汇率从 7 升（贬向）到 5，降低进口成本','出口 200、进口 40 形成顺差','看进口端成本变化'],
+  recipe:[{t:'step',n:6},{t:'set',bread:500,note:'备好面包库存 500'},{t:'cmd',c:{type:'setFx',fx:5},label:'本币升值：汇率 7→5'},{t:'cmd',c:{type:'exportGoods',good:'bread',country:'resource',qty:200},label:'出口面包 200（创汇）'},{t:'cmd',c:{type:'importGoods',good:'wheat',country:'resource',qty:40},label:'进口小麦 40（更便宜）'},{t:'step',n:2}],
+  prove:{key:'fx',dir:'down'},
+  concl:b=>a=>`本币购买力变强。<b>汇率从 ${b.fx} 降到 ${a.fx}</b>（数值变小=本币升值），同样一单位外币的进口货，现在只需更少本币。进口商笑、出口商哭——升值是一面镜子的两端。`,
+  game:'自由沙盘.html'},
+
+ {cat:'国际贸易',ic:'🏢',name:'外商直接投资',theory:'国际投资 · FDI',
+  desc:'不只在国内卷，把工厂直接建到海外——贴近市场、绕开壁垒，利润留在跨国集团。',
+  steps:['充值 30000 现金','在资源国建海外工厂','推进 1 天，看跨国产能落地'],
+  recipe:[{t:'set',cash:30000,note:'初始：现金 30000'},{t:'cmd',c:{type:'buildForeignFactory',country:'resource'},label:'在资源国建海外工厂'},{t:'step',n:1}],
+  prove:null,
+  concl:b=>a=>`资本走出国门，换回一座海外工厂。<b>现金从 ${b.cash} 降到 ${a.cash}</b>（花出去建厂）。FDI 是比单纯进出口更深的全球化：你不再只是卖货，而是在当地「种」产能。`,
+  game:'自由沙盘.html'},
+
+ {cat:'国际贸易',ic:'⚖️',name:'国际收支 BOP',theory:'国际金融 · 国际收支',
+  desc:'出口赚汇、进口花汇，一进一出形成国际收支。顺差还是逆差，决定本币长期压力。',
+  steps:['经营几天','出口 30 面包、进口 50 小麦','看「外国净头寸」这个天平如何倾斜'],
+  recipe:[{t:'step',n:5},{t:'set',bread:400,note:'备好面包库存 400'},{t:'cmd',c:{type:'exportGoods',good:'bread',country:'resource',qty:30},label:'出口面包 30（赚汇）'},{t:'cmd',c:{type:'importGoods',good:'wheat',country:'resource',qty:50},label:'进口小麦 50（花汇）'},{t:'step',n:1}],
+  prove:null,
+  concl:b=>a=>`每一笔外贸都记在「外国净头寸」这本账上。<b>从 ${b.foreignNet} 变到 ${a.foreignNet}</b>（越负=顺差越大，越正=逆差越大）。持续逆差会压垮本币（见货币危机），持续顺差则积累对外资产——国际收支是开放经济的体温计。`,
+  game:'自由沙盘.html'},
+
+ {cat:'国际贸易',ic:'🚢',name:'六环运输链',theory:'贸易成本 · 冰山成本',
+  desc:'进口原料 → 海运 → 保险 → 清关 → 磨粉 → 制成，每一环都是「冰山成本」，运费一涨，整条链的成本都跟着涨。',
+  steps:['充值并进口 80 小麦','建磨坊把小麦变成面粉','推进 2 天，看运费如何传导进成本'],
+  recipe:[{t:'set',cash:20000,note:'初始：现金 20000'},{t:'cmd',c:{type:'importGoods',good:'wheat',country:'resource',qty:80},label:'进口小麦 80（走海运）'},{t:'cmd',c:{type:'buildMillFlour'},label:'建磨坊把小麦磨成粉'},{t:'step',n:2}],
+  prove:null,
+  concl:b=>a=>`全球运价牵一发而动全身。<b>运价指数从 ${b.freight} 升到 ${a.freight}</b>（演示中受情景影响）。运费是「冰山成本」——货还没到岸，就先融化掉一块价值，最终全进你的单位成本。`,
+  game:'自由沙盘.html'},
+
+ /* ---- 宏观政策 ---- */
+ {cat:'宏观政策',ic:'🔥',name:'出口型通胀',theory:'开放宏观 · 斯旺模型',
+  desc:'出口狂潮换来大把外汇，国内商品被买走、本币承压——出口繁荣反而推高国内物价。',
+  steps:['让自己独占市场、备足货','提价到 14','向两国各出口 30 面包','推进 5 天，看物价被出口拉高'],
+  recipe:[{t:'set',dominate:true,flour:500,note:'设定：你 8 人独占、备面粉 500'},{t:'step',n:8},{t:'cmd',c:{type:'setPrice',price:14},label:'提价到 14'},{t:'step',n:1},{t:'cmd',c:{type:'exportGoods',good:'bread',country:'resource',qty:30},label:'向资源国出口 30'},{t:'cmd',c:{type:'exportGoods',good:'bread',country:'labor',qty:30},label:'向劳动力国出口 30'},{t:'step',n:5}],
+  prove:null,
+  concl:b=>a=>`大举出口把国内产出抽走、外汇涌进来。看数据表「外国净头寸」：<b>从 ${b.foreignNet} 变到 ${a.foreignNet}</b>——出口创造顺差（越负越大），外汇堆在账上，本币长期承压、国内商品被抽走。出口繁荣的另一面，就是输入型通胀压力；这也是为什么「出口好却通胀」会同时发生。`,
+  game:'自由沙盘.html'},
+
+ {cat:'宏观政策',ic:'🏗️',name:'财政乘数',theory:'凯恩斯 · 乘数效应',
+  desc:'政府花钱，变成别人收入，别人又去花——一轮轮传导，总需求的放大倍数远大于最初那笔钱。',
+  steps:['系统注入衰退情景','政府实施财政扩张（花 400）','推进 1 天，看总需求与物价被撬动'],
+  recipe:[{t:'scn',id:'oil1973',label:'石油危机（需求疲软）'},{t:'step',n:6},{t:'cmd',c:{type:'setPolicy',tool:'fiscal',amount:400},label:'财政扩张：政府支出 400'},{t:'step',n:1}],
+  prove:{key:'priceIndex',dir:'up'},
+  concl:b=>a=>`政府那 400 不是终点，而是第一棒。<b>物价指数从 ${b.priceIndex} 跳到 ${a.priceIndex}</b>，说明总需求被显著撬动。乘数效应：一笔支出，撬动数倍的需求回暖——凯恩斯对付萧条的第一把钥匙。`,
+  game:'自由沙盘.html'},
+
+ {cat:'宏观政策',ic:'🏦',name:'泰勒规则',theory:'货币政策 · 泰勒规则',
+  desc:'通胀高了，央行就加息；衰退了，就降息。利率随经济冷热自动调节，给过热降温、给过冷供暖。',
+  steps:['系统注入衰退情景（物价已偏高）','央行加息 3 个点','推进 1 天，看政策利率如何变化'],
+  recipe:[{t:'scn',id:'oil1973',label:'石油危机（物价偏高）'},{t:'step',n:6},{t:'cmd',c:{type:'setPolicy',tool:'rate',amount:3},label:'央行加息 3 个点'},{t:'step',n:1}],
+  prove:null,
+  concl:b=>a=>`央行出手调节冷热。<b>政策利率从 ${b.rate} 升到 ${a.rate}</b>。加息→借钱变贵→投资消费降温→通胀回落；降息则相反。泰勒规则把这套反应写成公式，是央行操作的「自动驾驶仪」。`,
+  game:'自由沙盘.html'},
+
+ {cat:'宏观政策',ic:'🔄',name:'经济周期',theory:'宏观经济学 · 商业周期',
+  desc:'繁荣、过热、衰退、复苏……宏观经济像潮水一样起落。看清周期，才知道此刻该扩张还是该防守。',
+  steps:['系统注入「90 年代全球化」长周期情景','连续推进约 24 天','看阶段如何反复切换、危机多次爆发'],
+  recipe:[{t:'scn',id:'global90s',label:'90 年代全球化（长周期）'},{t:'step',n:24}],
+  prove:{key:'crisis',dir:'up'},
+  concl:b=>a=>`周期不是直线，而是波浪。<b>危机事件从 ${b.crisis} 次累积到 ${a.crisis} 次</b>，宏观阶段反复切换。看懂周期，你就能在低谷囤产能、在顶峰去杠杆——而不是反过来。`,
+  game:'自由沙盘.html', demo:'cycle'},
+
+ /* ---- 金融危机 ---- */
+ {cat:'金融危机',ic:'🌊',name:'危机跨国传染',theory:'国际金融 · 传染机制',
+  desc:'一国危机，沿「贸易通道」（运价飙升）与「金融通道」（伙伴风险升水）双向传染给全世界。',
+  steps:['充值 50000 现金','巨额进口小麦 600，制造贸易逆差','推进 6 天，看货币危机如何爆发并传染'],
+  recipe:[{t:'set',cash:50000,depression:true,note:'系统注入：经济陷入萧条（国内危机爆发）'},{t:'cmd',c:{type:'importGoods',good:'wheat',country:'resource',qty:600},label:'巨额进口 600（逆差）'},{t:'step',n:6}],
+  prove:{key:'crisis',dir:'up'},
+  concl:b=>a=>`持续逆差压垮本币，货币危机爆发，并沿双通道外溢。<b>危机事件从 ${b.crisis} 升到 ${a.crisis} 次</b>，运价指数 ${b.freight}→${a.freight}（贸易通道），伙伴国风险随之抬升（金融通道）。全球化下，没有谁能独善其身。`,
+  game:'自由沙盘.html', demo:'contagion'},
+
+ {cat:'金融危机',ic:'♻️',name:'货币守恒',theory:'货币理论 · 守恒定律',
+  desc:'危机只在「参数层面」改变世界（运价、汇率、风险），从不凭空造钱或灭钱。每一次危机，货币总量仍守着「存款=贷款」的等式。',
+  steps:['制造一次危机（巨额逆差）','推进数天让危机充分发酵','对比危机前后货币供应量 M 的构成'],
+  recipe:[{t:'set',cash:50000,depression:true,note:'系统注入：国内危机已爆发'},{t:'cmd',c:{type:'importGoods',good:'wheat',country:'resource',qty:600},label:'巨额进口 600'},{t:'step',n:8}],
+  prove:null,
+  concl:b=>a=>`危机来了，但钱不是危机凭空印出来的。<b>看数据表：危机前后 M 从 ${b.M} 变到 ${a.M}</b>——这点波动来自日常存贷派生，而危机本身只在「参数层面」改变世界（运价↑、汇率↑、伙伴风险↑），既不凭空造钱也不灭钱。货币守恒的真义：每一元存款背后，永远站着一笔贷款。`,
+  game:'自由沙盘.html'},
+
+ /* ---- 教师剧本（对照卡：同一引擎跑「不干预基线」vs「教师注入后」） ---- */
+ {cat:'教师剧本',ic:'🎬',name:'货币从哪来',script:'money',scriptMode:'ab',hero:'M',theory:'货币银行学 · 存款派生',
+  desc:'教师剧本对照：第 0 天全街各借 8000 → 货币 M 暴涨 → CPI 滞后爬升。看「不干预基线」与「注入后」两组曲线如何分叉。',
+  steps:['加载剧本：第 0 天全街各借 8000','推进 60 天','对比基线 vs 注入后的 M 与 CPI'],
+  game:'教师演示层.html?script=money',
+  concl:(b,i,base)=>`教师让全街各借 8000，等于银行凭空创造存款。<b>货币 M 末值：基线 ${base.M} → 注入后 ${i.M}（多出约 ${i.M-base.M}）</b>。注意 CPI 直到第 20 天才追上——货币领先、物价滞后，这正是「通胀是钱变多的结果」最直观的证据。`},
+
+ {cat:'教师剧本',ic:'🎢',name:'杠杆的双刃',script:'leverage',scriptMode:'ab',hero:'priceIndex',theory:'公司理财 · 财务杠杆',
+  desc:'教师剧本对照：繁荣期全街借满加杠杆 → 第 20 天需求塌方 → 高负债店被压垮。对比基线 vs 注入后的物价与危机次数。',
+  steps:['第 0 天：需求冲击 1.5 + 信贷狂潮','第 12 天：高点再借 15000','第 20 天：需求塌方 + 成本升','推进 40 天对比'],
+  game:'教师演示层.html?script=leverage',
+  concl:(b,i,base)=>`加杠杆让信贷直接变购买力。<b>物价指数末值：基线 ${base.priceIndex} → 注入后 ${i.priceIndex}</b>，危机次数 ${base.crisis} → ${i.crisis}。景气时杠杆放大盈利，需求塌方后同样的杠杆放大亏损——同一把刀的两面。`},
+
+ {cat:'教师剧本',ic:'⚖️',name:'关税的代价',script:'tariff',scriptMode:'ab',hero:'priceIndex',theory:'国际贸易 · 关税与福利',
+  desc:'教师剧本对照：第 3 天关税拉到 30% → 进口下降 + 福利图出现无谓损失。对比基线 vs 注入后的物价与对外头寸。',
+  steps:['第 3 天：从价关税设为 30%','推进 40 天','对比基线 vs 注入后的 CPI 与外国净头寸'],
+  game:'教师演示层.html?script=tariff',
+  concl:(b,i,base)=>`关税保护国内生产者，代价是全社会效率损失。<b>物价指数末值：基线 ${base.priceIndex} → 注入后 ${i.priceIndex}</b>，外国净头寸 ${base.foreignNet} → ${i.foreignNet}。进口变贵推高国内价格；福利图中央那块红色「无谓损失」，是所有人凭空失去的福利（详见 demo 福利图）。`},
+
+ {cat:'教师剧本',ic:'🔄',name:'周期五阶段',script:'cycle',scriptMode:'traj',hero:'priceIndex',theory:'宏观经济学 · 商业周期',
+  desc:'教师剧本对照（可控冲击）：信贷狂潮推高杠杆与物价 → 第 80 天危机爆发跌入「萧条」→ 看宏观阶段徽章如何切换、萧条如何沿双通道传染。',
+  steps:['第 0 天：信贷狂潮（繁荣驱动）','推进 80 天','第 80 天：危机爆发 → 跌入萧条','推进到 160 天观察萧条传染'],
+  game:'教师演示层.html?script=cycle',
+  concl:(b,i)=>`本模型宏观阶段由失业/通胀阈值驱动，纯沙盘 AI 不会自发制造周期，所以这里用可控冲击把「复苏 → 萧条」两极真实演给你看：信贷狂热把物价与杠杆推高，泡沫破裂则跌入萧条并沿贸易/金融双通道外溢。繁荣与萧条，正是同一股信贷潮的两面。`},
+
+ {cat:'教师剧本',ic:'👑',name:'双向性',script:'influence',scriptMode:'ab',hero:'priceIndex',theory:'产业组织 · 系统影响力',
+  desc:'教师剧本对照：玩家上市融资 + 并购对手 → 份额大涨 → 玩家涨价开始拉动物价。对比基线 vs 注入后的市占率与物价。',
+  steps:['第 5 天：发行 IPO 融资','第 10 天：并购对手 a1','第 15 天：巨头抬价','推进 50 天对比'],
+  game:'教师演示层.html?script=influence',
+  concl:(b,i,base)=>`你的份额越大，你一家涨价就能拉动整条街物价。<b>市占率末值：基线 ${base.share}% → 注入后 ${i.share}%</b>；物价指数 ${base.priceIndex} → ${i.priceIndex}。微观操作加总成宏观——这就是「系统影响力」。`},
+
+ {cat:'教师剧本',ic:'🌊',name:'跨国传染',script:'contagion',scriptMode:'ab',hero:'freight',theory:'国际金融 · 传染机制',
+  desc:'教师剧本对照：第 25 天制造国内银行危机 → 危机经贸易通道推高全球运价、经金融通道抬升伙伴国风险。对比基线 vs 注入后的运价与危机次数。',
+  steps:['第 25 天：国内银行危机爆发','推进 45 天','对比基线 vs 注入后的运价指数与危机次数'],
+  game:'教师演示层.html?script=contagion',
+  concl:(b,i,base)=>`危机不会停在国境线。<b>运价指数末值：基线 ${base.freight} → 注入后 ${i.freight}</b>；危机次数 ${base.crisis} → ${i.crisis}。贸易通道推高运价 → 各国进口成本普涨，金融通道抬升伙伴国风险——全球化下没有谁能独善其身。`},
+];
+
+/* ============ 渲染 ============ */
+let curCat='all', curQ='';
+const grid=document.getElementById('grid'), chips=document.getElementById('chips'),
+      countEl=document.getElementById('count'), searchEl=document.getElementById('search'),
+      mask=document.getElementById('mask'), modal=document.getElementById('modal');
+
+CATS.forEach(c=>{
+  const el=document.createElement('div');
+  el.className='chip'+(c.id==='all'?' on':''); el.textContent=c.name; el.dataset.cat=c.id;
+  el.onclick=()=>{curCat=c.id; document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on')); el.classList.add('on'); render();};
+  chips.appendChild(el);
+});
+searchEl.oninput=()=>{curQ=searchEl.value.trim(); render();};
+
+function render(){
+  const list=P.filter(p=>(curCat==='all'||p.cat===curCat) &&
+    (!curQ || (p.name+p.desc+p.theory+p.cat).toLowerCase().includes(curQ.toLowerCase())));
+  countEl.textContent=`共 ${list.length} 个可模拟现象 · 点击任意方块查看原理并一键演示`;
+  grid.innerHTML='';
+  list.forEach(p=>{
+    const card=document.createElement('div'); card.className='card';
+    const col=CATS.find(c=>c.name===p.cat).color;
+    card.innerHTML=`<div class="go">打开 →</div><div class="ic">${p.ic}</div>
+      <span class="tag" style="background:${col}22;color:${col};border:1px solid ${col}55">${p.cat}</span>
+      <h3>${p.name}</h3><p>${p.desc.slice(0,46)}…</p>`;
+    card.onclick=()=>openModal(p);
+    grid.appendChild(card);
+  });
+}
+render();
+
+(function(){
+  const name=decodeURIComponent((location.hash.match(/#exp=([^&]+)/)||[])[1]||'');
+  if(!name) return;
+  const p=P.find(x=>x.name===name);
+  if(!p) return;
+  curCat='all'; document.querySelectorAll('.chip').forEach((x,i)=>x.classList.toggle('on',i===0));
+  render();
+  setTimeout(()=>openModal(p), 150);
+})();
+
+function scriptTitle(id){ const s=(GP.DEMO_SCRIPTS||[]).find(x=>x.id===id); return s?s.title:id; }
+
+function openModal(p){
+  const col=CATS.find(c=>c.name===p.cat).color;
+  const teacherBanner = p.script
+    ? `<div class="theory" style="border-left-color:var(--purple);background:rgba(181,140,255,.1)">🎓 <b>教师剧本对照卡</b>：用同一引擎跑「不干预基线」与「教师注入后」两组，看干预的因果效果。下方一键演示即重演该对照。</div>`
+    : '';
+  const gameLabel = p.script ? '🎬 在教师演示层投屏此剧本' : '🎮 去游戏里亲手试试';
+  const teacherLegend = p.demo
+    ? `　🎬 本现象对应教师剧本：<a href="教师演示层.html?script=${p.demo}" target="_blank" style="color:var(--blue)">${scriptTitle(p.demo)}</a>。`
+    : `　🎬 教师演示层(教师演示层.html) 用同一引擎做可控对照演示。`;
+  modal.innerHTML=`
+    <button class="close" onclick="closeModal()">✕ 关闭</button>
+    <h2>${p.ic} ${p.name}</h2>
+    <span class="mtag" style="background:${col}22;color:${col};border:1px solid ${col}55">${p.cat}</span>
+    <div class="desc">${p.desc}</div>
+    <div class="theory">📚 对应理论：<b>${p.theory}</b></div>
+    ${teacherBanner}
+    <div class="sect-title">触发步骤（你或系统要做的）</div>
+    <ol class="steps">${p.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+    <div class="demo-bar">
+      <button class="btn-demo" id="demoBtn" onclick="runDemo()">▶ 一键演示（系统帮你跑）</button>
+      <a class="btn-game" href="${p.game}" target="_blank">${gameLabel}</a>
+    </div>
+    <div id="demoOut"></div>
+    <p class="legend">提示：演示在页面内<b>无头重演</b>真实引擎，不会改动你的任何存档。${teacherLegend}</p>`;
+  modal.dataset.pid=P.indexOf(p);
+  mask.classList.add('show');
+}
+function closeModal(){ mask.classList.remove('show'); }
+mask.onclick=e=>{ if(e.target===mask) closeModal(); };
+
+let running=false;
+function runDemo(){
+  if(running) return; running=true;
+  const p=P[+modal.dataset.pid];
+  const btn=document.getElementById('demoBtn'); btn.disabled=true; btn.textContent='⏳ 重演中…';
+  const out=document.getElementById('demoOut'); out.innerHTML='';
+  // 用 setTimeout 让 UI 先刷新
+  setTimeout(()=>{
+    if(p.script){ teacherDemo(p, out, btn); return; }
+    let e;
+    try{ e=new GP.Engine({seed:7}); }catch(err){ out.innerHTML=`<div class="err">引擎初始化失败：${err.message}</div>`; running=false; btn.disabled=false; btn.textContent='▶ 一键演示'; return; }
+    // 基线预热：先正常经营几天，得到有意义的「操作前」状态（避免开局 0 值误导方向判断）
+    try{ e.firms[0].addFlour(600); e.firms[0].workers=4; for(let i=0;i<4;i++) e.step(); }catch(_){}
+    const ctx={before:metrics(e)};
+    const log=runRecipe(e,p.recipe,ctx);
+    const before=ctx.before;
+    const after=metrics(e);
+    // 步骤日志逐条浮现
+    const rl=document.createElement('div'); rl.className='runlog';
+    log.forEach((l,i)=>{ const d=document.createElement('div'); d.className='ln'; d.textContent=l; d.style.animationDelay=(i*0.12)+'s'; rl.appendChild(d); });
+    out.appendChild(rl);
+    // 验证判定
+    const pr=p.prove; let ok=true, verdictTxt='', vcls='ok';
+    let targetHit = p.target ? e.hitTheories.has(p.target) : false;
+    if(pr){
+      const bv=before[pr.key], av=after[pr.key];
+      if(pr.dir==='up'){ ok = av>bv; }
+      else if(pr.dir==='down'){ ok = av<bv; }
+      else if(pr.dir==='flat'){ ok = Math.abs((av||0)-(bv||0)) <= Math.max(1, Math.abs(bv||0)*0.05); }
+      if(ok || targetHit){ verdictTxt=`✅ 验证通过：<b>${MLABEL[pr.key]}</b> 从 ${bv} → ${av}（${targetHit?'理论规则已命中':'方向符合预期'}）。`; vcls='ok'; }
+      else { verdictTxt=`ⓘ 该现象已重演，但主指标 ${MLABEL[pr.key]}（${bv}→${av}）方向不明显，请直接看下方数据表与结论。`; vcls='info'; }
+    } else if(targetHit){ verdictTxt='✅ 理论规则命中：该现象已被引擎真实识别。详见数据表。'; vcls='ok'; }
+    else { verdictTxt='ⓘ 机制演示完成，详见数据表。'; vcls='info'; }
+    const v=document.createElement('div'); v.className='verdict '+vcls; v.innerHTML=verdictTxt; out.appendChild(v);
+    // 指标对比表
+    const keys=['M','priceIndex','fx','freight','foreignNet','unemp','phase','dMul','sales','workers','spw','profit','price','share','avgCost','cash','crisis','rate'];
+    let rows='';
+    keys.forEach(k=>{
+      const bv=before[k], av=after[k];
+      if(bv==null && av==null) return;
+      let dcls=''; let dtxt='';
+      if(typeof bv==='number' && typeof av==='number' && bv!==av){
+        const up = av>bv; dcls = up?'delta-up':'delta-down';
+        dtxt = (up?'▲ ':'▼ ')+av;
+      } else { dtxt = (av==null?'–':av); }
+      const hl = (pr && pr.key===k)?' class="hl"':'';
+      rows+=`<tr${hl}><td>${MLABEL[k]}</td><td>${bv==null?'–':bv}</td><td>${dtxt}</td></tr>`;
+    });
+    const tbl=document.createElement('div');
+    tbl.innerHTML=`<div class="sect-title">操作前 → 操作后 · 全套指标</div>
+      <table class="mtable"><thead><tr><th>指标</th><th>操作前</th><th>操作后</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="legend">▲ 红=上升　▼ 绿=下降　高亮行=本现象的核心证据指标</p>`;
+    out.appendChild(tbl);
+    // 结论
+    const c=document.createElement('div'); c.className='concl';
+    c.innerHTML='<b style="color:var(--gold2)">🔎 为什么这说明该现象？</b><br>'+(p.concl?p.concl(before,after):'');
+    out.appendChild(c);
+    running=false; btn.disabled=false; btn.textContent='▶ 重新演示';
+  },60);
+}
+window.runDemo=runDemo; window.closeModal=closeModal;
+
+/* ============ 教师剧本对照：同一引擎跑「基线」vs「注入后」 ============ */
+function runScriptTrajectory(script, seed, days, inject){
+  const e=new GP.Engine({seed});
+  const keys=['M','priceIndex','fx','freight','foreignNet','unemp','gini','sales','profit','price','share','avgCost','cash','crisis','rate'];
+  const s={day:[],phase:[],series:{}}; keys.forEach(k=>s.series[k]=[]);
+  const rec=()=>{ const m=metrics(e); s.day.push(e.day); s.phase.push((e.macro&&e.macro.phase)||''); keys.forEach(k=>s.series[k].push(m[k])); };
+  // atDay:0 注入：引擎 day 从 0 起步，advance 先 step 后判 atDay，故 atDay:0 须在此手动触发一次
+  if(inject && script){ try{ GP.demoRunScriptSteps(script, e, 0); }catch(_){} }
+  rec();
+  for(let i=0;i<days;i++){ e.step(); if(inject && script){ try{ GP.demoRunScriptSteps(script,e,e.day); }catch(_){} } rec(); }
+  const n=s.day.length; const start={}, end={};
+  keys.forEach(k=>{ start[k]=s.series[k][0]; end[k]=s.series[k][n-1]; });
+  return {traj:s, keys, start, end, n};
+}
+
+function drawCompareCanvas(canvas, baseArr, injArr, label){
+  if(!canvas) return;
+  const ctx=canvas.getContext('2d');
+  const W=canvas.width=canvas.clientWidth||560, H=canvas.height=220;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='rgba(10,14,24,.6)'; ctx.fillRect(0,0,W,H);
+  const all=baseArr.concat(injArr).filter(v=>typeof v==='number');
+  if(all.length<2){ ctx.fillStyle='#9ca3af'; ctx.font='14px sans-serif'; ctx.textAlign='center'; ctx.fillText('数据不足',W/2,H/2); return; }
+  let lo=Math.min(...all), hi=Math.max(...all); if(lo===hi){lo-=1;hi+=1;}
+  const span=hi-lo; lo-=span*0.08; hi+=span*0.08;
+  const pad={l:10,r:10,t:16,b:14};
+  const x=i=>pad.l+(W-pad.l-pad.r)*i/(baseArr.length-1);
+  const y=v=>pad.t+(H-pad.t-pad.b)*(1-(v-lo)/(hi-lo));
+  ctx.strokeStyle='rgba(122,172,220,.14)'; ctx.lineWidth=1; ctx.font='12px sans-serif'; ctx.fillStyle='#9ca3af';
+  for(let g=0;g<=3;g++){ const gy=pad.t+(H-pad.t-pad.b)*g/3; ctx.beginPath(); ctx.moveTo(pad.l,gy); ctx.lineTo(W-pad.r,gy); ctx.stroke();
+    const v=lo+(hi-lo)*(1-g/3); ctx.fillText(v>=10000?(v/10000).toFixed(1)+'w':v.toFixed(1),2,gy+4); }
+  const line=(arr,c)=>{ ctx.beginPath(); let started=false; arr.forEach((v,i)=>{ if(typeof v!=='number'){ started=false; return; } const X=x(i),Y=y(v); if(!started){ctx.moveTo(X,Y);started=true;}else ctx.lineTo(X,Y); }); ctx.strokeStyle=c; ctx.lineWidth=2.5; ctx.stroke(); };
+  line(baseArr,'#5b9bff'); line(injArr,'#e7c66b');
+  ctx.fillStyle='#e7c66b'; ctx.font='bold 13px sans-serif'; ctx.fillText(label,pad.l+4,13);
+}
+
+function teacherDemo(p, out, btn){
+  const script=(GP.DEMO_SCRIPTS||[]).find(s=>s.id===p.script);
+  if(!script){ out.innerHTML=`<div class="err">未找到剧本 ${p.script}</div>`; finish(); return; }
+  let baseTraj, injTraj;
+  try{
+    if(p.scriptMode==='traj'){
+      // 轨迹型：无基线对照，直接跑该剧本本身（含其注入），展示真实阶段轨迹
+      baseTraj=runScriptTrajectory(script, script.seed, script.days, true);
+      renderTraj(p, baseTraj, script, out); finish(); return;
+    }
+    baseTraj=runScriptTrajectory(null, script.seed, script.days, false);
+    injTraj=runScriptTrajectory(script, script.seed, script.days, true);
+  }catch(err){ out.innerHTML=`<div class="err">重演失败：${err.message}</div>`; finish(); return; }
+  renderAB(p, baseTraj, injTraj, script, out);
+  finish();
+  function finish(){ running=false; btn.disabled=false; btn.textContent='▶ 重新演示'; }
+}
+
+function renderAB(p, base, inj, script, out){
+  const hero=p.hero;
+  // 对照曲线
+  const wrap=document.createElement('div');
+  wrap.innerHTML=`<div class="sect-title">基线（不干预）vs 注入后 · ${MLABEL[hero]||hero} 轨迹</div>
+    <canvas id="cmpCanvas" style="width:100%;height:220px;background:rgba(10,14,24,.55);border:1px solid var(--border);border-radius:8px;"></canvas>
+    <p class="legend"><span style="color:#5b9bff">━ 基线（不干预）</span>　<span style="color:#e7c66b">━ 注入后（教师干预）</span></p>`;
+  out.appendChild(wrap);
+  setTimeout(()=>{ const cv=document.getElementById('cmpCanvas'); if(cv) drawCompareCanvas(cv, base.traj.series[hero], inj.traj.series[hero], MLABEL[hero]||hero); },10);
+  // 末值对照表
+  const cmpKeys=['M','priceIndex','unemp','gini','sales','profit','cash','crisis','foreignNet'];
+  let rows='';
+  cmpKeys.forEach(k=>{
+    const bv=base.end[k], iv=inj.end[k];
+    if(bv==null && iv==null) return;
+    let dtxt='', dcls='';
+    if(typeof bv==='number' && typeof iv==='number'){
+      const d=iv-bv;
+      if(d!==0){ dcls=d>0?'delta-up':'delta-down'; dtxt=(d>0?'▲ +':'▼ ')+d; } else dtxt='±0';
+    }
+    const hl=(k===hero)?' class="hl"':'';
+    rows+=`<tr${hl}><td>${MLABEL[k]||k}</td><td>${bv==null?'–':bv}</td><td>${iv==null?'–':iv}</td><td>${dtxt}</td></tr>`;
+  });
+  const tbl=document.createElement('div');
+  tbl.innerHTML=`<div class="sect-title">末值对照：基线 vs 注入后（差异 = 注入 − 基线）</div>
+    <table class="mtable"><thead><tr><th>指标</th><th>基线末值</th><th>注入末值</th><th>差异</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="legend">▲ 红=注入后更高　▼ 绿=注入后更低　高亮行=本剧本核心指标</p>`;
+  out.appendChild(tbl);
+  // 判定
+  const bH=base.end[hero], iH=inj.end[hero];
+  const changed=Math.abs((iH||0)-(bH||0))>Math.max(1,Math.abs(bH||0)*0.02);
+  const anyDiff=cmpKeys.some(k=>{ const bv=base.end[k], iv=inj.end[k]; return typeof bv==='number'&&typeof iv==='number'&&bv!==iv; });
+  const v=document.createElement('div');
+  if(anyDiff){
+    v.className='verdict '+(changed?'ok':'info');
+    v.innerHTML= changed
+      ? `✅ 教师注入使「${MLABEL[hero]||hero}」末值从 ${bH} 变为 ${iH}，与纯引擎基线明显分叉——证明这一干预确实改变了宏观轨迹。`
+      : `ⓘ 本剧本干预对核心指标「${MLABEL[hero]||hero}」末值影响较小，但其它指标已有变动（见上表与曲线）。`;
+  } else {
+    v.className='verdict info';
+    v.innerHTML=`ⓘ 本剧本干预在以上宏观「总量」指标上几乎无变化——它的真正效果在 <b>demo 的福利「无谓损失」图</b>里：关税 redistributes 福利（消费者剩余↓、无谓损失↑），并不改变这些宏观总量。这正是「总量守恒、结构生变」的一课。`;
+  }
+  out.appendChild(v);
+  // 结论
+  const c=document.createElement('div'); c.className='concl';
+  c.innerHTML='<b style="color:var(--gold2)">🔎 为什么说明该现象？</b><br>'+p.concl(base.start, inj.end, base.end);
+  out.appendChild(c);
+}
+
+function renderTraj(p, base, script, out){
+  const phases=base.traj.phase;
+  const order=[], seen=new Set();
+  phases.forEach(ph=>{ if(!seen.has(ph)){ seen.add(ph); order.push(ph); } });
+  const PHCOL={recovery:'#52d6a4',boom:'#e7c66b',overheat:'#ff9d5c',recession:'#5b9bff',depression:'#ff7a7a'};
+  const PHLABEL={recovery:'复苏',boom:'繁荣',overheat:'过热',recession:'衰退',depression:'萧条'};
+  let ribbon='';
+  phases.forEach((ph,i)=>{ const col=PHCOL[ph]||'#8a93ad'; ribbon+=`<span style="display:inline-block;width:${100/phases.length}%;height:26px;background:${col};opacity:.85;font-size:10px;color:#0a0e1a;text-align:center;line-height:26px;" title="第 ${base.traj.day[i]} 天">${PHLABEL[ph]||ph}</span>`; });
+  const wrap=document.createElement('div');
+  wrap.innerHTML=`<div class="sect-title">宏观阶段轨迹（纯推进 ${script.days} 天 · 无干预）</div>
+    <div style="display:flex;border-radius:6px;overflow:hidden;border:1px solid var(--border);">${ribbon}</div>
+    <p class="legend">依次经历：${order.map(o=>PHLABEL[o]||o).join(' → ')}</p>`;
+  out.appendChild(wrap);
+  const sp=document.createElement('div');
+  sp.innerHTML=`<div class="sect-title">${MLABEL[p.hero]||p.hero} 轨迹</div>
+    <canvas id="trajCanvas" style="width:100%;height:180px;background:rgba(10,14,24,.55);border:1px solid var(--border);border-radius:8px;"></canvas>`;
+  out.appendChild(sp);
+  setTimeout(()=>{ const cv=document.getElementById('trajCanvas'); if(cv) drawCompareCanvas(cv, base.traj.series[p.hero], base.traj.series[p.hero], MLABEL[p.hero]||p.hero); },10);
+  const c=document.createElement('div'); c.className='concl';
+  const phaseLine = order.length
+    ? `<br><br>📌 本演示实际经历的阶段顺序：<b>${order.map(o=>PHLABEL[o]||o).join(' → ')}</b>（共 ${order.length} 个）。`
+    : '';
+  c.innerHTML='<b style="color:var(--gold2)">🔎 为什么说明该现象？</b><br>'+p.concl(base.start, base.end)+phaseLine;
+  out.appendChild(c);
+}
+</script>
+<script src="js/ui/demo-badge.js"></script>
+</body>
+</html>

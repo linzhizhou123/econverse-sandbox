@@ -1,0 +1,1844 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Econverse全球经济模拟沙盘 · 新手村 — 体验版七章剧本</title>
+<style>
+  :root {
+    /* 深色策略风（v1 规范） */
+    --bg: #05070d;            /* 最底 */
+    --panel: #0a0e18;         /* 主面板 */
+    --card: #10141f;          /* 卡片 */
+    --card2: #1a1f2e;         /* 卡片悬浮 */
+    --border: rgba(212,175,55,0.14);
+    --border-strong: rgba(212,175,55,0.26);
+    --text: #f5f6f8;          /* 主文字 */
+    --muted: #9ca3af;         /* 次文字 */
+    --brand: #d4af37;         /* 品牌金（装饰/主按钮） */
+    --brand-d: #8a6a12;       /* 深金 hover */
+    --green-l: #7fd17f;       /* 亮绿达成（语义色，保留） */
+    --gold: #d4af37;          /* 金（战略/高级） */
+    --gold-l: #f5e6b8;
+    --red: #ff8a80;           /* 警示/危机/亏损 */
+    --red-d: #5c1d1d;
+    --blue: #5b8dc9;          /* 信息/链接 */
+    /* 涨跌铁律：涨/盈利=红，跌/亏损=绿（语义，不与品牌绿混） */
+    --up: #dc2626;            /* 涨·红 */
+    --down: #059669;          /* 跌·绿 */
+    --warn: #d97706;
+    --ok: #059669;
+    --accent: #d4af37;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text); font-size: 13px;
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+
+  /* ============ 顶部状态栏 ============ */
+  .topbar {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 16px;
+    padding: 10px 18px; background: var(--panel);
+    border-bottom: 1px solid var(--border-strong);
+    box-shadow: 0 2px 12px rgba(0,0,0,.4); z-index: 30;
+  }
+  .brand { font-size: 15px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+  .brand .brand-sub { font-size: 11px; color: var(--gold); margin-left: 8px; font-weight: 400; letter-spacing: .12em; }
+  .chapters { display: flex; gap: 4px; align-items: center; }
+  .chapters .dot {
+    width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; color: var(--muted); background: var(--card); cursor: default;
+  }
+  .chapters .dot.done { background: rgba(5,150,105,.2); border-color: var(--brand); color: var(--green-l); }
+  .chapters .dot.cur { background: var(--gold); border-color: var(--gold); color: #1a1a1a; font-weight: 700; }
+  .chapters .dot.end { border-radius: 6px; width: auto; padding: 0 8px; }
+  .statbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tstat {
+    display: flex; flex-direction: column; align-items: flex-start;
+    padding: 4px 12px; background: var(--card); border: 1px solid var(--border);
+    border-radius: 4px; min-width: 64px;
+  }
+  .tstat span { font-size: 10px; color: var(--muted); letter-spacing: .08em; }
+  .tstat b { font-size: 16px; font-weight: 700; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .tstat b.up { color: var(--up); } .tstat b.down { color: var(--down); }
+  .spacer { flex: 1; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .controls a {
+    font-size: 12px; color: var(--gold); text-decoration: none; font-weight: 600;
+    padding: 5px 10px; border: 1px solid var(--gold); border-radius: 4px; white-space: nowrap;
+  }
+  .controls a:hover { background: rgba(212,175,55,.12); }
+
+  button {
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 4px;
+    padding: 6px 12px; cursor: pointer; font-size: 12px; color: var(--text);
+    transition: all .15s; font-family: inherit;
+  }
+  button:hover { border-color: var(--brand); color: var(--green-l); }
+  button.primary { background: var(--brand); border-color: var(--brand); color: #1a1405; font-weight: 600; }
+  button.primary:hover { background: var(--brand-d); color: #fff; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  input[type=number], input[type=text] {
+    width: 80px; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 4px;
+    font-size: 12px; background: var(--bg); color: var(--text); font-family: inherit;
+  }
+  /* 去掉数字框的原生上下箭头：深色界面里它会渲染成一块突兀的灰白，还让输入框看起来像按钮 */
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+  input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+  select {
+    padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 4px;
+    font-size: 12px; background: var(--bg); color: var(--text); font-family: inherit;
+  }
+  label.inline { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 12px; cursor: pointer; }
+
+  /* ============ 中部布局 ============ */
+  .layout { flex: 1 1 auto; display: flex; min-height: 0; }
+  .side {
+    flex: 0 0 248px; background: var(--panel); overflow-y: auto;
+    padding: 12px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .side.right { flex-basis: 268px; border-left: 1px solid var(--border); }
+  .side.left { border-right: 1px solid var(--border); }
+  .center { flex: 1 1 auto; overflow-y: auto; padding: 18px 14px 14px 14px; min-width: 0; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    padding: 12px 14px; margin-bottom: 14px;
+  }
+  .card:last-child { margin-bottom: 0; }
+  .card h2 { font-size: 14px; margin-bottom: 10px; color: var(--text); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .card h2 .tag { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; }
+  .stat .k { font-size: 11px; color: var(--muted); }
+  .stat .v { font-size: 16px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .stat .v.up { color: var(--up); }
+  .stat .v.down { color: var(--down); }
+
+  .opgroup { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .opgroup .row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+  .opgroup .row:last-child { margin-bottom: 0; }
+  .opgroup .row .lab { width: 40px; color: var(--muted); font-size: 12px; }
+  input[type=range] { flex: 1; accent-color: var(--brand); min-width: 80px; }
+  .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 4px; }
+
+  canvas { width: 100%; height: 130px; display: block; margin-top: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; }
+  .chart-title { font-size: 11.5px; color: var(--muted); margin-top: 8px; line-height: 1.6; }
+
+  /* 宏观乘数 / 影响力 / 因果链 / 产业链 */
+  .mult-chip { font-size: 11px; padding: 3px 8px; border-radius: 6px; background: var(--bg); color: var(--muted); border: 1px solid var(--border); }
+  .mult-chip b { color: var(--text); }
+  .mult-chip.hot { background: rgba(220,38,38,.18); color: var(--red); border-color: rgba(220,38,38,.4); }
+  .mult-chip.cold { background: rgba(5,150,105,.16); color: var(--green-l); border-color: rgba(5,150,105,.4); }
+  .macro-mult { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+  .macro-intro { font-size: 11.5px; color: var(--muted); line-height: 1.6; margin: 2px 0 10px; padding: 8px 10px; background: var(--bg); border-left: 3px solid var(--brand); border-radius: 0 6px 6px 0; }
+  .influence-box { margin-top: 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 9px 11px; }
+  .influence-box .ih { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  .influence-box .ih .t { font-size: 12px; font-weight: 600; color: var(--text); }
+  .influence-box .ih b { font-size: 16px; color: var(--gold); }
+  .influence-box .bar { height: 10px; background: rgba(255,255,255,0.08); border-radius: 6px; overflow: hidden; }
+  .influence-box .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--brand), var(--gold)); transition: width .3s; }
+  .influence-box .tip { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+  .causal { display: flex; flex-direction: column; gap: 8px; }
+  .causal-card { border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--card); }
+  .causal-card > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 10px; font-size: 13px; }
+  .causal-card > summary::-webkit-details-marker { display: none; }
+  .causal-card > summary::before { content: '▸'; color: var(--muted); margin-right: 2px; transition: transform .15s; }
+  .causal-card[open] > summary::before { transform: rotate(90deg); }
+  .causal-card .sub { font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+  .causal-card .sub.player { background: rgba(220,38,38,.2); color: var(--red); }
+  .causal-card .sub.ai { background: rgba(91,141,201,.2); color: var(--blue); }
+  .causal-card .sub.market { background: rgba(156,163,175,.2); color: var(--muted); }
+  .causal-card .trg { font-weight: 600; color: var(--text); line-height: 1.4; }
+  .causal-card .seg { display: grid; grid-template-columns: 72px 1fr; gap: 6px 10px; padding: 7px 10px; font-size: 12.5px; line-height: 1.5; border-top: 1px solid rgba(255,255,255,0.06); }
+  .causal-card .seg .lab { color: var(--muted); font-weight: 600; }
+  .causal-card .seg .val { color: var(--text); }
+  .causal-card .seg.resp .val { color: var(--blue); }
+  .causal-card .seg.cons .val { color: var(--red); }
+  .causal-empty { font-size: 12.5px; color: var(--muted); line-height: 1.6; padding: 10px 12px; background: var(--bg); border: 1px dashed var(--border); border-radius: 6px; }
+  .chain-prices { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 8px; }
+  .chain-prices .cp { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 7px 8px; text-align: center; }
+  .chain-prices .cp .k { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+  .chain-prices .cp b { font-size: 15px; color: var(--gold); }
+  .chain-note { font-size: 12px; color: var(--blue); min-height: 16px; margin-bottom: 8px; }
+  .facilities { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .fac { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .fac .fn { font-weight: 600; width: 52px; }
+  .fac .fs { flex: 1; color: var(--muted); }
+  .fac .fs.on { color: var(--green-l); font-weight: 600; }
+  .fbtn, .abtn { font-size: 12px; padding: 4px 10px; border: 1px solid var(--border-strong); border-radius: 4px; background: var(--card); cursor: pointer; color: var(--text); }
+  .fbtn:hover, .abtn:hover { border-color: var(--brand); color: var(--green-l); }
+  .fbtn:disabled { color: var(--muted); cursor: default; border-style: dashed; }
+  .chain-actions { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .chain-actions .hint { font-size: 11px; color: var(--muted); margin-left: 6px; }
+  .chain-intro { font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .badge.ok { background: rgba(5,150,105,.2); color: var(--green-l); }
+  .badge.bad { background: rgba(220,38,38,.2); color: var(--red); }
+  .badge.warn { background: rgba(217,119,6,.2); color: var(--warn); }
+  .badge.recovery { background: rgba(212,175,55,.20); color: var(--gold-l); }
+  .badge.boom { background: rgba(220,38,38,.22); color: var(--red); }
+  .badge.overheat { background: var(--red-d); color: #fff; }
+  .badge.recession { background: rgba(217,119,6,.25); color: var(--warn); }
+  .badge.depression { background: #1f2937; color: #fff; }
+
+  #events { max-height: 340px; overflow-y: auto; font-size: 12px; }
+  .ev { padding: 5px 8px; border-left: 3px solid var(--border); margin-bottom: 5px; background: rgba(255,255,255,0.03); border-radius: 0 4px 4px 0; font-size: 12.5px; }
+  .ev .d { color: var(--muted); font-size: 11px; margin-right: 6px; }
+  .ev.warn { border-color: var(--warn); background: rgba(217,119,6,.1); }
+  .ev.crisis { border-color: var(--red); background: rgba(220,38,38,.1); }
+  .ev.event { border-color: var(--blue); }
+  .ev.ERROR { border-color: #000; background: rgba(220,38,38,.25); font-weight: 700; }
+
+  /* pane 切换 */
+  .pane { display: none; }
+  .pane.active { display: block; }
+  /* A：经营 pane 5 个子页签（面包店/门店/产业链/市场行情/因果链），每次只显示一个 */
+  #pane-op canvas { height: 130px; }
+  /* B：子页签（tab 套 tab），每次只显示一个子视图 */
+  .subtab { display: flex; gap: 6px; margin-bottom: 12px; }
+  .stab {
+    flex: 1; padding: 7px 6px; font-size: 12px; letter-spacing: .04em;
+    border: 1px solid var(--border-strong); border-radius: 4px; background: var(--card);
+    color: var(--muted); cursor: pointer; transition: all .15s; font-family: inherit;
+  }
+  .stab:hover:not(.active) { color: var(--text); border-color: var(--brand); }
+  .stab.active { background: var(--brand); border-color: var(--brand); color: #1a1405; font-weight: 600; }
+  .stab.locked { opacity: .45; }
+  .sub-hide { display: none !important; }
+
+  /* 贸易福利分析（与答辩演示页同款）的图表容器 —— 图形由 tariff-teach.js 自绘，尺寸交给它 */
+  #wfDiagram svg { display: block; width: 100%; height: auto; }
+
+  /* ===== 贸易福利分析：视觉完整对齐答辩演示页 ===== */
+  .wf-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin:6px 0 12px; }
+  .wf-sub { font-size:11.5px; color:var(--muted,#9ca3af); letter-spacing:.05em; }
+  .wf-head .wf-reset { margin-left:auto; padding:6px 14px; font-size:12px; font-family:inherit; cursor:pointer;
+    border-radius:4px; background:rgba(255,255,255,.04); color:var(--gold,#d4af37);
+    border:1px solid rgba(212,175,55,.26); transition:filter .2s ease,border-color .2s ease; }
+  .wf-head .wf-reset:hover { filter:brightness(1.25); border-color:var(--gold,#d4af37); }
+
+  .wf-sliderbar { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:12px 14px;
+    border:1px solid var(--border,#222); border-radius:6px; background:rgba(255,255,255,.03); }
+  .wf-lab { font-size:12.5px; color:var(--muted,#9ca3af); letter-spacing:.1em; white-space:nowrap; }
+  .wf-sliderbar input[type=range] { flex:1; min-width:180px; max-width:620px; height:4px; border-radius:2px;
+    -webkit-appearance:none; appearance:none; background:#22283a; outline:none; cursor:pointer; }
+  .wf-sliderbar input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; appearance:none;
+    width:18px; height:18px; border-radius:50%; background:var(--gold,#d4af37); border:2px solid #0a0e18; cursor:pointer; }
+  .wf-sliderbar input[type=range]::-moz-range-thumb { width:16px; height:16px; border-radius:50%;
+    background:var(--gold,#d4af37); border:2px solid #0a0e18; cursor:pointer; }
+  .wf-rate { font-family:Consolas,'Courier New',monospace; font-size:22px; font-weight:600;
+    color:var(--gold,#d4af37); min-width:76px; text-align:right; }
+
+  .wf-chartbox { margin-top:12px; background:#05070d; border:1px solid var(--border,#222);
+    border-radius:6px; padding:8px 6px 4px; min-height:300px; }
+  .wf-chartbox svg { width:100%; height:auto; display:block; }
+
+  .wf-datastrip { display:grid; grid-template-columns:repeat(auto-fit,minmax(104px,1fr)); gap:8px;
+    margin-top:14px; padding-top:13px; border-top:1px solid var(--border,#222); }
+  .wf-datastrip div { text-align:center; }
+  .wf-datastrip span { display:block; font-size:11px; color:var(--muted,#9ca3af); letter-spacing:.06em; }
+  .wf-datastrip b { display:block; margin-top:4px; font-family:Consolas,'Courier New',monospace;
+    font-size:16px; font-weight:600; color:var(--text,#f5f6f8); font-variant-numeric:tabular-nums; }
+  .wf-datastrip b.hl { color:#f87171; }
+  .wf-datastrip b.zero { color:var(--muted,#9ca3af); font-weight:400; }
+
+  .wf-goodrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; font-size:12px; }
+  .wf-goodrow label { color:var(--muted,#9ca3af); }
+  .wf-hint { font-size:11px; color:var(--muted,#9ca3af); }
+  .wf-foot { margin:12px 0 0; font-size:11.5px; color:var(--muted,#9ca3af); line-height:1.9; }
+  .wf-foot b { color:#93c5fd; font-weight:600; }
+  .welfare-legend { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 11px; color: var(--muted); }
+  .welfare-legend .lg { display: flex; align-items: center; gap: 5px; }
+  .welfare-legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+  /* 运输子页签：各国运费 / 到岸价网格 */
+  .transport-grid { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; font-size: 13px; }
+  .tg-head, .tg-row { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 1fr 1fr 0.8fr; gap: 6px; align-items: center; }
+  .tg-head { color: var(--muted); font-size: 11px; letter-spacing: 1px; border-bottom: 1px solid var(--border); padding: 4px 6px; text-transform: uppercase; }
+  .tg-row { padding: 5px 6px; border-radius: 4px; background: rgba(255,255,255,0.02); }
+  .tg-row:nth-child(even) { background: rgba(255,255,255,0.04); }
+  .tg-co { font-weight: 600; }
+  .tg-freight { color: var(--gold); }
+  .tg-tariff { color: var(--warn); }
+  .tg-cif { color: var(--brand); font-weight: 700; }
+  .tg-transit { color: var(--muted); }
+  .tg-foot { margin-top: 10px; font-size: 11px; color: var(--muted); line-height: 1.6; }
+  .tg-foot b { color: var(--text); }
+  @media (max-width: 1300px) { .tg-head, .tg-row { grid-template-columns: 1.4fr 0.9fr 0.9fr 0.9fr 0.9fr 0.9fr 0.7fr; font-size: 12px; } }
+  @media (max-width: 1100px) { .tg-head { display: none; } .tg-row { grid-template-columns: 1fr 1fr; gap: 2px 10px; } .tg-row > span:nth-child(1) { grid-column: 1 / -1; font-weight: 700; } }
+
+  /* 确认发货（真实下单：报价 → 在途货；口径 = 引擎结算，所见即所付） */
+  .ship-action { margin-top: 14px; border-top: 1px dashed var(--border-strong); padding-top: 12px; }
+  .sa-title { font-size: 12px; color: var(--muted); margin-bottom: 8px; letter-spacing: .08em; }
+  .sa-empty { font-size: 12.5px; color: var(--muted); padding: 6px 0 2px; }
+  .sa-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .sa-dir {
+    font-size: 12px; padding: 6px 14px; border: 1px solid var(--border-strong); border-radius: 14px;
+    background: var(--card); color: var(--muted); cursor: pointer; transition: all .15s;
+  }
+  .sa-dir:hover { border-color: var(--brand); color: var(--text); }
+  .sa-dir.active { background: var(--brand); border-color: var(--brand); color: #1a1405; font-weight: 700; }
+  .sa-good {
+    font-size: 12px; padding: 5px 12px; border: 1px solid var(--border-strong); border-radius: 14px;
+    background: var(--card); color: var(--muted); cursor: pointer; transition: all .15s;
+  }
+  .sa-good:hover { border-color: var(--gold); color: var(--text); }
+  .sa-good.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
+  .sa-qty { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
+  .sa-qty input {
+    width: 76px; padding: 5px 8px; border: 1px solid var(--border-strong); border-radius: 4px;
+    background: var(--card); color: var(--text); font-family: inherit; font-size: 13px;
+  }
+  .sa-stock { font-size: 11.5px; color: var(--muted); }
+  .sa-summary {
+    display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; margin-bottom: 10px;
+  }
+  .sa-summary b { color: var(--text); }
+  .sa-summary .sa-cif { color: var(--brand); font-weight: 700; }
+  #btnShipOrder {
+    padding: 9px 18px; background: var(--brand); color: #1a1405; border: none; border-radius: 6px;
+    font-size: 13.5px; font-weight: 700; cursor: pointer; transition: all .15s; letter-spacing: .04em;
+  }
+  #btnShipOrder:hover { filter: brightness(1.12); }
+  #btnShipOrder:disabled { opacity: .5; cursor: not-allowed; }
+  .sa-msg { margin-top: 8px; font-size: 12.5px; line-height: 1.5; }
+  .sa-msg.ok { color: var(--brand); }
+  .sa-msg.err { color: var(--warn); }
+
+  /* 运输方式两步式 UI（与 自由沙盘.html 共用 transport.js） */
+  .mode-picker { margin: 12px 0 4px; }
+  .mp-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: .08em; }
+  .mp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .mode-card {
+    padding: 12px 8px; background: var(--card); border: 1px solid var(--border-strong);
+    border-radius: 6px; cursor: pointer; text-align: center; transition: all .15s;
+  }
+  .mode-card:hover { border-color: var(--brand); }
+  .mode-card.active { background: var(--brand); border-color: var(--brand); color: #1a1405; box-shadow: 0 0 0 2px rgba(212,175,55,.28); }
+  .mode-card .mc-icon { font-size: 22px; line-height: 1.2; }
+  .mode-card .mc-name { font-size: 13px; font-weight: 700; margin: 4px 0 2px; }
+  .mode-card .mc-desc { font-size: 10.5px; color: var(--muted); }
+  .mode-card.active .mc-desc { color: rgba(255,255,255,.85); }
+
+  .country-picker { margin: 14px 0 4px; }
+  .cp-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; letter-spacing: .08em; }
+  .stance-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+  .stance-chip {
+    font-size: 11px; padding: 4px 12px; border: 1px solid var(--border-strong);
+    border-radius: 14px; background: var(--card); color: var(--muted); cursor: pointer; transition: all .15s;
+  }
+  .stance-chip:hover { border-color: var(--gold); color: var(--text); }
+  .stance-chip.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
+  .country-list { display: flex; flex-direction: column; gap: 4px; }
+  .country-card {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; transition: all .12s;
+  }
+  .country-card:hover { border-color: var(--brand); }
+  .country-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); background: rgba(212,175,55,.08); }
+  .country-card .cc-flag { font-size: 18px; }
+  .country-card .cc-name { font-weight: 600; min-width: 80px; color: var(--text); }
+  .country-card .cc-stance { font-size: 10px; padding: 1px 8px; border-radius: 10px; }
+  .stance-friendly { background: rgba(5,150,105,.20); color: var(--green-l); }
+  .stance-neutral  { background: rgba(156,163,175,.2); color: var(--muted); }
+  .stance-rival    { background: rgba(217,119,6,.22); color: var(--warn); }
+  .stance-hostile  { background: rgba(220,38,38,.22); color: var(--red); }
+  .country-card .cc-share { font-size: 10.5px; color: var(--muted); margin-left: auto; }
+
+  .live-cost { margin-top: 12px; }
+  .live-cost h4 { font-size: 13px; margin: 10px 0 6px; color: var(--text); font-weight: 600; }
+  .live-cost .lc-empty { font-size: 12px; color: var(--muted); padding: 14px; background: var(--bg); border: 1px dashed var(--border); border-radius: 4px; text-align: center; }
+
+  #fullTableWrap { margin-top: 14px; border-top: 1px dashed var(--border); padding-top: 8px; }
+  #fullTableWrap summary { font-size: 12px; color: var(--muted); cursor: pointer; padding: 4px 0; user-select: none; }
+  #fullTableWrap summary:hover { color: var(--text); }
+  #fullTableWrap[open] summary { color: var(--text); margin-bottom: 8px; }
+  @media (max-width: 1100px) { #pane-op.active { grid-template-columns: 1fr; } }
+
+  /* ============ 底部 tab ============ */
+  .bottomtab {
+    flex: 0 0 auto; display: flex; background: var(--panel);
+    border-top: 1px solid var(--border-strong); z-index: 30;
+  }
+  .tab {
+    flex: 1; padding: 12px 6px; background: transparent; border: none;
+    border-right: 1px solid var(--border); border-radius: 0;
+    color: var(--muted); font-size: 13px; letter-spacing: .06em;
+    cursor: pointer; transition: all .15s; position: relative; font-family: inherit;
+  }
+  .tab:last-child { border-right: none; }
+  .tab:hover:not(:disabled) { color: var(--text); background: rgba(255,255,255,0.04); }
+  .tab.active { color: #fff; background: var(--brand); font-weight: 600; }
+  .tab:disabled { color: #4b5563; cursor: not-allowed; }
+  .tab .dot {
+    position: absolute; top: 6px; right: 14px; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--red); box-shadow: 0 0 6px var(--red); display: none;
+  }
+  .tab.alert .dot { display: block; }
+
+  /* 世界/政策/金融/危机 作用域样式（深色重写） */
+  .world-countries{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:6px}
+  .wc{border:1px solid var(--border);border-radius:4px;padding:8px 10px;background:var(--bg)}
+  .wc-h{font-weight:700;font-size:13px;margin-bottom:4px}
+  .wc-type{font-size:10px;color:var(--muted);background:rgba(212,175,55,.18);border-radius:6px;padding:1px 6px;margin-left:4px}
+  .wc-row{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin:2px 0}
+  .wc-row b{color:var(--text)}
+  .wc-fac{margin-top:4px;font-size:11px;color:var(--green-l);font-weight:700}
+  .wc-share{margin-top:4px;font-size:11px;color:var(--gold-l);border-top:1px dashed var(--border);padding-top:4px}
+  .wc-share b{color:var(--text);font-variant-numeric:tabular-nums}
+  .world-shipments{margin-top:6px;display:flex;flex-direction:column;gap:8px}
+  .ws{border:1px solid var(--border);border-radius:4px;padding:8px 10px;background:var(--card)}
+  .ws-h{font-size:12.5px;font-weight:600;display:flex;justify-content:space-between}
+  .ws-days{color:var(--warn);font-weight:700}
+  .ws-ring{font-size:11px;color:var(--muted);margin-top:3px}
+  .world-bop{margin-top:6px}
+  .bop{width:100%;border-collapse:collapse;font-size:12.5px}
+  .bop td{border-bottom:1px solid rgba(255,255,255,0.06);padding:4px 6px}
+  .bop td:last-child{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+  .bop td.sub{color:var(--muted);padding-left:18px;font-weight:400}
+  .bop .bop-id td{font-weight:700;background:rgba(255,255,255,0.04)}
+  .bop .up{color:var(--up)} .bop .down{color:var(--down)}
+  .muted-sm{font-size:12px;color:var(--muted)}
+
+  .pol-views{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+  .pol-views button{font-size:12px;padding:4px 10px;border:1px solid var(--border-strong);border-radius:14px;background:var(--card);cursor:pointer;color:var(--text)}
+  .pol-views button.active{background:var(--brand);color:#1a1405;border-color:var(--brand)}
+  .pol-banner{font-size:12px;color:var(--muted);background:rgba(255,255,255,0.04);border-radius:4px;padding:6px 8px;margin-bottom:8px}
+  .pol-group{border:1px solid var(--border);border-radius:4px;padding:8px 10px;margin-top:8px;background:var(--bg)}
+  .pol-group h3{font-size:13px;margin:0 0 6px;color:var(--text)}
+  .pol-row{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:12px;flex-wrap:wrap}
+  .pol-row label{width:96px;color:var(--muted)}
+  .pol-row input[type=range]{flex:1;min-width:90px}
+  .pol-row input[type=number]{width:64px}
+  .pol-row .val{width:54px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text);font-weight:600}
+  .pol-readout{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 12px;font-size:12px;margin-top:6px}
+  .pol-readout span{color:var(--muted)}
+  .pol-readout b{color:var(--text);font-variant-numeric:tabular-nums}
+  .pol-actions{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+
+  .fin-row{display:flex;align-items:center;gap:6px;margin:5px 0;font-size:12px;flex-wrap:wrap}
+  .fin-row label{width:88px;color:var(--muted)}
+  .fin-row input,.fin-row select{width:78px}
+  .fin-readout{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 12px;font-size:12px;margin-top:6px}
+  .fin-readout span{color:var(--muted)}
+  .fin-readout b{color:var(--text);font-variant-numeric:tabular-nums}
+  .fin-actions{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .fin-sep{border-top:1px dashed var(--border);margin:10px 0 6px;padding-top:6px;font-size:12px;color:var(--muted)}
+
+  .crisis-state{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+  .crisis-chan{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .crisis-box{border:1px solid var(--border);border-radius:4px;padding:8px;background:var(--bg)}
+  .crisis-box h3{font-size:12px;margin:0 0 4px;color:var(--text)}
+  .crisis-box .big{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--gold)}
+  .crisis-box div{font-size:11px;color:var(--muted)}
+  .partner-list{font-size:12px;margin-top:6px}
+  .partner-list span{display:inline-block;margin:2px 4px 2px 0;padding:1px 6px;border-radius:10px;background:rgba(220,38,38,.18);color:var(--red)}
+
+  /* ===== 新手村专属样式 ===== */
+  /* 存档系统 */
+  .save-panel { background: var(--card); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
+  .save-bar { padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+  .save-bar:hover { background: var(--bg); }
+  .save-bar .stitle { font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  .save-bar .toggle { font-size: 12px; color: var(--muted); }
+  .save-content { padding: 12px; border-top: 1px solid var(--border); display: none; }
+  .save-content.open { display: block; }
+  .save-slots { display: grid; gap: 8px; }
+  .save-slot { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; flex-wrap: wrap; }
+  .save-slot .slot-num { width: 24px; height: 24px; border-radius: 50%; background: var(--brand); color: #1a1405; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0; }
+  .save-slot .slot-info { flex: 1; min-width: 100px; }
+  .save-slot .slot-name { font-weight: 600; font-size: 13px; }
+  .save-slot .slot-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .save-slot .slot-empty { color: var(--muted); font-size: 13px; }
+  .save-slot .slot-actions { display: flex; gap: 5px; flex-shrink: 0; align-items: center; }
+  .save-slot input[type=text] { width: 80px; }
+
+  /* 任务卡 */
+  .goal-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .goal-row:last-child { border-bottom: none; }
+  .goal-row .val { font-weight: 700; }
+  .goal-row.done { color: var(--green-l); }
+  .goal-row.done .val::after { content: ' ✓'; }
+  .tip { font-size: 12.5px; color: var(--muted); line-height: 1.7; margin-top: 10px; background: var(--bg); border-radius: 6px; padding: 10px; }
+
+  /* 经营诊断 */
+  .diag { padding: 9px 12px; border-radius: 6px; font-size: 12.5px; line-height: 1.6; margin-top: 10px; }
+  .diag.warn { background: rgba(217,119,6,.14); color: var(--warn); border: 1px solid rgba(217,119,6,.4); }
+  .diag.bad  { background: rgba(220,38,38,.14); color: var(--red); border: 1px solid rgba(220,38,38,.4); }
+
+  /* 面粉库存"?"按钮 + 解释弹窗 */
+  .info-btn {
+    width: 16px; height: 16px; line-height: 14px; border-radius: 50%;
+    border: 1px solid var(--border-strong); background: var(--bg); color: var(--muted);
+    font-size: 11px; font-weight: 600; padding: 0; cursor: pointer; vertical-align: 1px; margin-left: 3px;
+  }
+  .info-btn:hover { border-color: var(--brand); color: var(--green-l); }
+  #infoPopup {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    z-index: 110; align-items: center; justify-content: center; padding: 20px;
+  }
+  #infoPopup.open { display: flex; }
+  #infoPopup .box { background: var(--panel); border: 1px solid var(--border-strong); border-radius: 10px; padding: 22px 26px; max-width: 520px; max-height: 82vh; overflow-y: auto; }
+  #infoPopup h3 { font-size: 16px; margin-bottom: 12px; color: var(--text); }
+  #infoPopup .body { font-size: 13.5px; line-height: 1.9; color: var(--text); }
+  #infoPopup .body b { color: var(--gold); }
+  #infoPopup .body .step { display: block; margin: 4px 0; }
+  #infoPopup .actions { text-align: center; margin-top: 14px; }
+
+  /* 对手情报 */
+  .rival-bar { height: 14px; border-radius: 7px; background: rgba(255,255,255,0.08); overflow: hidden; margin-top: 4px; }
+  .rival-bar .fill { height: 100%; border-radius: 7px; transition: width .3s; }
+  .rival-flex { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12.5px; }
+  .rival-flex .grow { flex: 1; }
+  .rival-tip { margin-top: 10px; padding: 9px 12px; border-radius: 6px; font-size: 12.5px; line-height: 1.65; }
+  .rival-tip.info { background: rgba(91,141,201,.14); color: var(--blue); border: 1px solid rgba(91,141,201,.4); }
+  .rival-tip.warn { background: rgba(217,119,6,.14); color: var(--warn); border: 1px solid rgba(217,119,6,.4); }
+  .rival-tip.bad  { background: rgba(220,38,38,.14); color: var(--red); border: 1px solid rgba(220,38,38,.4); }
+
+  #toast {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%);
+    background: #1f2937; color: #fff; padding: 8px 18px; border-radius: 18px;
+    font-size: 13px; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 99;
+    border: 1px solid var(--border-strong);
+  }
+  #toast.show { opacity: .92; }
+
+  /* 剧本 overlay（新手村专属） */
+  #overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    z-index: 100; align-items: center; justify-content: center; padding: 20px;
+  }
+  #overlay .box { background: var(--panel); border: 1px solid var(--border-strong); border-radius: 10px; padding: 28px 32px; text-align: left; max-width: 520px; max-height: 82vh; overflow-y: auto; }
+  #overlay .box .kicker { font-size: 12px; color: var(--gold); font-weight: 700; letter-spacing: 2px; margin-bottom: 6px; }
+  #overlay h3 { font-size: 19px; margin-bottom: 12px; color: var(--text); }
+  #overlay .body { color: var(--text); font-size: 14px; line-height: 1.9; margin-bottom: 16px; }
+  #overlay .body b { color: var(--gold); }
+  #overlay details { background: var(--bg); border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; }
+  #overlay details summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+  #overlay details p { margin-top: 8px; color: var(--text); line-height: 1.8; }
+  #overlay .replay { background: rgba(217,119,6,.1); border: 1px solid rgba(217,119,6,.35); border-radius: 6px; padding: 10px 14px; margin-bottom: 14px; font-size: 12.5px; line-height: 1.8; }
+  #overlay .replay .rt { font-weight: 700; color: var(--warn); margin-bottom: 6px; }
+  #overlay .actions { text-align: center; }
+  .ov-note { font-size: 12.5px; color: var(--text); padding: 2px 0; line-height: 1.5; }
+  .rt-sep { font-size: 11px; color: var(--muted); margin: 6px 0 2px; font-weight: 700; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 8px; flex: 0 0 auto; }
+  footer a { color: var(--gold); }
+
+  /* ============ 活地图（全球贸易 · 节点拓扑，ch9 简化版） ============ */
+  .world-map-layout { display: grid; grid-template-columns: 1fr 250px; gap: 10px; margin-top: 6px; }
+  #worldMap {
+    width: 100%; height: auto; background: #131417;
+    border: 1px solid var(--border); border-radius: 6px; cursor: pointer;
+  }
+  #worldMap .map-node { cursor: pointer; }
+  #worldMap .map-node rect { transition: stroke-width .12s, filter .12s; }
+  #worldMap .map-node:hover rect { stroke-width: 2; filter: brightness(1.18); }
+  #worldMap .map-node.sel rect { stroke: #d4af37; stroke-width: 2; filter: brightness(1.25); }
+  .map-side-panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 12px; font-size: 12px; min-height: 200px;
+  }
+  .mp-empty { color: var(--muted); text-align: center; padding: 26px 8px; line-height: 1.8; }
+  .mp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .mp-head b { font-size: 15px; }
+  .mp-head .mp-flag { font-size: 20px; }
+  .mp-stance { font-size: 10px; padding: 1px 8px; border-radius: 10px; }
+  .st-friendly { background: rgba(5,150,105,.20); color: var(--green-l); }
+  .st-neutral { background: rgba(156,163,175,.2); color: var(--muted); }
+  .st-rival { background: rgba(217,119,6,.22); color: var(--warn); }
+  .st-hostile { background: rgba(220,38,38,.22); color: var(--red); }
+  .mp-meta { color: var(--muted); margin: 2px 0; line-height: 1.6; }
+  .mp-grid-head, .mp-row {
+    display: grid; grid-template-columns: 1.1fr 0.8fr 0.8fr 0.8fr 0.9fr 0.6fr; gap: 3px;
+    font-size: 11px; align-items: center; padding: 2px 0;
+  }
+  .mp-grid-head { color: var(--muted); border-bottom: 1px solid var(--border); margin-top: 6px; }
+  .mp-row { border-bottom: 1px dashed var(--border); }
+  .mp-row .mp-cif { color: var(--gold); font-weight: 700; }
+  .mp-share { margin-top: 8px; color: var(--gold-l); }
+  .mp-tip { margin-top: 8px; font-size: 11px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 6px; line-height: 1.6; }
+  #worldListWrap { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 6px; }
+  #worldListWrap summary { font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+  #worldListWrap summary:hover { color: var(--text); }
+  #worldListWrap[open] summary { color: var(--text); margin-bottom: 8px; }
+  @media (max-width: 1100px) { .world-map-layout { grid-template-columns: 1fr; } }
+
+  /* ============ 理论弹窗（部件③，ch12 系统观后高频出现） ============ */
+  #theoryPopup {
+    display: none; position: fixed; inset: 0; z-index: 120; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.62); padding: 20px;
+  }
+  .tp-card {
+    width: min(460px, 100%); background: var(--panel); border: 1px solid var(--border-strong);
+    border-radius: 8px; padding: 22px 26px; box-shadow: 0 12px 44px rgba(0,0,0,.6);
+  }
+  .tp-kicker { font-size: 11px; letter-spacing: .14em; color: var(--gold); margin-bottom: 8px; }
+  .tp-card h3 { font-size: 19px; color: var(--text); margin-bottom: 10px; }
+  .tp-card p { font-size: 14px; line-height: 1.85; color: var(--text); }
+  .tp-card details { margin-top: 10px; font-size: 12.5px; color: var(--muted); }
+  .tp-card details summary { cursor: pointer; color: var(--gold); }
+  .tp-card details div { margin-top: 6px; line-height: 1.7; }
+  .tp-actions { display: flex; gap: 10px; margin-top: 18px; justify-content: flex-end; }
+  .theory-why { margin-top: 6px; font-size: 11px; color: var(--gold); background: transparent; border: 1px dashed rgba(212,175,55,.5); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+
+  @media (max-width: 1100px) {
+    .side.left, .side.right { display: none; }
+  }
+
+  /* ===== 单页决策台 · 减法 v2（与自由沙盘同源）=====
+     原则：中央一屏只留「本期必须做的动作」，其余全部收进右侧抽屉。
+     DOM 结构不动 —— 抽屉靠 position:fixed 让原卡片浮出，绑定逻辑零风险。 */
+  .pane { display: contents; }
+  .subtab, .bottomtab { display: none !important; }   /* 移除两级树状导航 */
+  .stab { display: none; }
+  .sub-hide { display: block !important; }
+
+  /* 中央区：单列居中，只放本期决策 + 关键词入口，不产生长滚动 */
+  .center {
+    display: grid; grid-template-columns: 1fr;
+    width: 100%; max-width: 880px; margin: 0 auto;
+    gap: 10px; align-content: start;
+  }
+  .center > #pane-op > div[data-subpane="bakery"] { order: 1; }
+  .center > .launchpad { order: 2; }
+  .center .card { padding: 11px 13px; }
+  #pane-op canvas { height: 72px; }
+
+  /* ===== 关键词问号：点开看课本理论（复用 .theory-why / .info-btn 全局委托）===== */
+  .q {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 15px; height: 15px; margin-left: 4px; padding: 0;
+    font-size: 10px; font-weight: 700; line-height: 1;
+    border-radius: 50%; border: 1px solid var(--brand); background: transparent;
+    color: var(--brand); cursor: pointer; vertical-align: middle;
+    font-family: inherit; transition: background .15s, color .15s;
+  }
+  .q:hover { background: var(--brand); color: #1a1405; }
+  .q:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  /* 行内说明：默认收起不占地方，点旁边问号才展开 */
+  .hint-text {
+    display: none; flex-basis: 100%;
+    font-size: 11px; line-height: 1.6; color: var(--muted);
+    margin: 2px 0 0;
+  }
+  .hint-text.on { display: block; }
+  /* 任务卡下方的「完整攻略 / 问 AI」：默认只露两个小按钮，不占正文 */
+  .goal-more { display: flex; gap: 6px; align-items: center; margin-top: 6px; }
+  .goal-more .btn-sm { padding: 3px 9px; font-size: 11px; }
+
+  /* ===== 右侧抽屉：阶段性动作 / 查阅类面板，打开时主页面纹丝不动 ===== */
+  .card--detail, .card--drawer { display: none !important; }
+  .card--detail.open, .card--drawer.open {
+    display: block !important;
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 90;
+    width: var(--drawer-w, 660px);   /* 可拖拽调节，见 #drawerGrip */
+    min-width: 300px; max-width: 96vw;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 68px 18px 20px; margin: 0; border-radius: 0;
+    background: var(--panel);
+    border-left: 2px solid var(--brand);
+    box-shadow: -24px 0 60px rgba(0,0,0,.55);
+    animation: drawer-in .22s cubic-bezier(.4,0,.2,1);
+  }
+  @keyframes drawer-in { from { transform: translateX(26px); opacity: 0; } to { transform: none; opacity: 1; } }
+  /* 遮罩：不用 inset（老内核不支持），四边定位 + 兜底宽高 */
+  #drawerMask {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,.5); z-index: 85; display: none;
+  }
+  #drawerMask.open { display: block; }
+  /* 关闭入口只保留一个：右上角 ✕（44px 保证手机按得中；只用 top/right 定位） */
+  #drawerClose {
+    position: fixed; z-index: 95; display: none;
+    top: 14px; right: 14px;
+    width: 44px; height: 44px; padding: 0; border-radius: 50%;
+    font-size: 19px; line-height: 1; font-weight: 700;
+    background: var(--card); border: 1px solid var(--brand); color: var(--brand);
+    box-shadow: 0 4px 16px rgba(0,0,0,.5);
+    cursor: pointer; font-family: inherit;
+    transition: background .15s, color .15s, transform .15s;
+  }
+  #drawerClose:hover { background: var(--brand); color: #1a1405; transform: scale(1.06); }
+  #drawerClose:active { transform: scale(.94); }
+  #drawerClose.open { display: block; }
+
+  /* ===== 抽屉左缘的金色调节条：左右拖动改宽度 ===== */
+  #drawerGrip {
+    position: fixed; z-index: 96; display: none;
+    top: 0; bottom: 0; width: 24px; right: 648px;  /* JS 按当前宽度实时更新 */
+    cursor: col-resize; touch-action: none; background: transparent;
+  }
+  #drawerGrip.open { display: block; }
+  #drawerGrip::before {
+    content: ''; position: absolute; top: 0; bottom: 0; left: 11px; width: 2px;
+    background: var(--brand); opacity: .85; transition: left .15s, width .15s, box-shadow .15s;
+  }
+  #drawerGrip::after {
+    content: ''; position: absolute; top: 50%; left: 8px;
+    width: 8px; height: 44px; margin-top: -22px; border-radius: 4px;
+    background: var(--brand); opacity: .5; transition: opacity .15s;
+  }
+  #drawerGrip:hover::before, #drawerGrip.dragging::before {
+    left: 10px; width: 4px; box-shadow: 0 0 14px rgba(212,175,55,.85); opacity: 1;
+  }
+  #drawerGrip:hover::after, #drawerGrip.dragging::after { opacity: .95; }
+  body.drawer-resizing { user-select: none; -webkit-user-select: none; cursor: col-resize; }
+  @media (prefers-reduced-motion: reduce) {
+    .card--detail.open, .card--drawer.open { animation: none; }
+  }
+
+  /* ===== 入口区：关键词，点了才出抽屉 ===== */
+  .launchpad {
+    grid-column: 1 / -1;
+    display: flex; flex-direction: column; gap: 6px;
+    padding: 9px 12px; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 6px;
+  }
+  .lp-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lp-t { font-size: 11px; color: var(--muted); margin-right: 4px; min-width: 60px; letter-spacing: .06em; }
+  .lp {
+    padding: 5px 10px; font-size: 12px; border-radius: 4px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: var(--card); color: var(--muted);
+    font-family: inherit; transition: all .15s;
+  }
+  .lp:hover { color: var(--text); border-color: var(--brand); }
+  .lp.on { background: var(--brand); border-color: var(--brand); color: #1a1405; font-weight: 600; }
+  .lp[hidden] { display: none !important; }   /* 章节未解锁 → 入口直接不出现 */
+
+  /* ===== AI 小助手（右下角悬浮）===== */
+  #aiFab {
+    position: fixed; right: 18px; bottom: 18px; z-index: 120;
+    width: 62px; height: 62px; border-radius: 50%; padding: 0;
+    border: 0; background: transparent; color: var(--brand);
+    font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer; font-family: inherit;
+    filter: drop-shadow(0 7px 18px rgba(0,0,0,.62));
+    transition: transform .18s ease;
+  }
+  #aiFab:hover { transform: scale(1.06); }
+  /* 形象：矢量球体 + 金色耳机（js/ui/avatar-art.js），5 个状态 60 秒轮换一个 */
+  #aiFab svg.ai-av {
+    width: 100%; height: 100%; display: block; overflow: visible;
+    animation: ai-breathe 4.2s ease-in-out infinite;
+  }
+  #aiFab .av-st { display: none; }
+  #aiFab .av-st.on { display: block; animation: ai-av-in .45s ease-out both; }
+  @keyframes ai-av-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  @keyframes ai-breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+  #aiFab.pulse { animation: ai-pulse 1.6s ease-out 2; }
+  @keyframes ai-pulse {
+    0%,100% { filter: drop-shadow(0 7px 18px rgba(0,0,0,.62)); }
+    50% { filter: drop-shadow(0 0 13px rgba(212,175,55,.9)) drop-shadow(0 7px 18px rgba(0,0,0,.62)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #aiFab svg.ai-av, #aiFab .av-st.on, #aiFab.pulse { animation: none; }
+  }
+  #aiFab .ai-badge {
+    position: absolute; top: 1px; right: 1px; min-width: 18px; height: 18px; z-index: 2;
+    padding: 0 4px; border-radius: 9px; background: var(--red); color: #fff;
+    font-size: 11px; font-weight: 700; line-height: 18px; display: none;
+  }
+  #aiFab .ai-badge.on { display: block; }
+  #aiPanel {
+    position: fixed; right: 18px; bottom: 94px; z-index: 121; display: none;
+    width: 380px; max-width: calc(100vw - 24px); height: 470px; max-height: 72vh;
+    flex-direction: column;
+    background: var(--panel); border: 1px solid var(--brand); border-radius: 10px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.6); overflow: hidden;
+  }
+  #aiPanel.open { display: flex; }
+  .ai-head {
+    display: flex; align-items: center; gap: 6px; padding: 8px 10px;
+    border-bottom: 1px solid var(--border); background: var(--card);
+  }
+  .ai-head .ai-name { font-size: 13px; font-weight: 700; color: var(--text); }
+  .ai-head .ai-state { font-size: 11px; color: var(--muted); }
+  .ai-head .ai-state.ok { color: var(--green-l); }
+  .ai-head .ai-state.off { color: var(--warn); }
+  .ai-head .spacer { flex: 1 1 auto; }
+  .ai-icon-btn {
+    width: 26px; height: 26px; padding: 0; border-radius: 5px; cursor: pointer;
+    border: 1px solid var(--border-strong); background: transparent; color: var(--muted);
+    font-size: 13px; line-height: 1; font-family: inherit;
+  }
+  .ai-icon-btn:hover { border-color: var(--brand); color: var(--brand); }
+  #aiMsgs {
+    flex: 1 1 auto; overflow-y: auto; padding: 10px; font-size: 12.5px; line-height: 1.65;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ai-msg { margin-bottom: 9px; max-width: 92%; word-break: break-word; }
+  .ai-msg .who { font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+  .ai-msg.bot { }
+  .ai-msg.bot .bubble {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 3px 10px 10px 10px; padding: 7px 9px; color: var(--text);
+  }
+  .ai-msg.me { margin-left: auto; text-align: right; }
+  .ai-msg.me .bubble {
+    background: rgba(212,175,55,.14); border: 1px solid rgba(212,175,55,.45);
+    border-radius: 10px 3px 10px 10px; padding: 7px 9px; color: var(--text);
+  }
+  .ai-msg.tip .bubble { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(212,175,55,.25); }
+  .ai-msg.err .bubble { border-color: var(--red); color: var(--red); }
+  .ai-msg .bubble pre { margin: 4px 0 0; white-space: pre-wrap; font-family: inherit; }
+  #aiAsk { display: flex; gap: 6px; padding: 8px 10px; border-top: 1px solid var(--border); }
+  #aiInput {
+    flex: 1 1 auto; min-width: 0; padding: 6px 8px; font-size: 12.5px; font-family: inherit;
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text);
+  }
+  #aiSend { padding: 6px 12px; font-size: 12.5px; font-family: inherit; border-radius: 6px; cursor: pointer;
+    background: var(--brand); border: 1px solid var(--brand); color: #1a1405; font-weight: 600; }
+  #aiSend:disabled { opacity: .5; cursor: default; }
+  .ai-chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 10px 8px; }
+  .ai-chip {
+    padding: 3px 8px; font-size: 11px; border-radius: 12px; cursor: pointer; font-family: inherit;
+    border: 1px dashed rgba(212,175,55,.55); background: transparent; color: var(--gold);
+  }
+  .ai-chip:hover { background: rgba(212,175,55,.12); }
+  /* AI 设置弹窗 */
+  #aiSetup { position: fixed; z-index: 130; top: 0; left: 0; right: 0; bottom: 0;
+    width: 100%; height: 100%; background: rgba(0,0,0,.6); display: none; }
+  #aiSetup.open { display: block; }
+  #aiSetup .box {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 420px; max-width: 94vw; max-height: 88vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--brand); border-radius: 10px; padding: 16px 18px;
+  }
+  #aiSetup h3 { margin: 0 0 4px; font-size: 15px; color: var(--gold); }
+  #aiSetup .row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+  #aiSetup label { font-size: 11.5px; color: var(--muted); }
+  #aiSetup select, #aiSetup input {
+    padding: 6px 8px; font-size: 12.5px; font-family: inherit;
+    background: var(--card); border: 1px solid var(--border-strong); border-radius: 6px; color: var(--text);
+  }
+  #aiSetup .note { font-size: 11px; color: var(--muted); line-height: 1.6; }
+  #aiSetup .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+  #aiSetup .actions button { padding: 6px 14px; font-size: 12.5px; font-family: inherit; border-radius: 6px; cursor: pointer;
+    background: var(--brand); border: 1px solid var(--brand); color: #1a1405; font-weight: 600; }
+  #aiSetup .actions button.ghost { background: transparent; color: var(--muted); border-color: var(--border-strong); font-weight: 400; }
+  /* ===== 07 的形象：FAB / 对话气泡 / 剧情弹窗共用同一个 SVG ===== */
+  svg.av-mini .av-st { display: none; }
+  svg.av-mini .av-st.on { display: block; }
+  .av-mini { width: 22px; height: 22px; display: inline-block; vertical-align: -6px; margin-right: 5px; }
+  .ai-msg .who { display: flex; align-items: center; }
+  .ov-who { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; }
+  .ov-who .ov-av svg { width: 30px; height: 30px; display: block; }
+  .ov-who b { color: var(--gold); font-size: 13px; }
+  .ov-who .ov-who-tag { font-size: 11px; color: var(--muted); }
+</style>
+
+<link rel="stylesheet" href="_a11y.css">
+</head>
+<body>
+
+<!-- ============ 顶部状态栏 ============ -->
+<header class="topbar">
+  <div class="brand">Econverse全球经济模拟沙盘 · 新手村 <span class="brand-sub">12 章剧本</span></div>
+  <div class="chapters" id="chDots"></div>
+  <div class="statbar">
+    <div class="tstat"><span>天数</span><b id="dayNum">0</b></div>
+    <div class="tstat"><span>守恒</span><b id="conservBadge" style="color:var(--green-l);font-size:13px">✓</b></div>
+  </div>
+  <div class="spacer"></div>
+  <div class="controls">
+    <button id="btnStep" class="primary">▶ 下一天</button>
+    <button id="btnAuto">自动运行</button>
+    <select id="speed">
+      <option value="900">慢速</option>
+      <option value="400" selected>中速</option>
+      <option value="120">快速</option>
+    </select>
+    <button id="btnReset">重开剧本</button>
+  </div>
+</header>
+
+<!-- ============ 中部：左轻量面板 + 中央 pane + 右轻量面板 ============ -->
+<div class="layout">
+
+  <!-- 左轻量面板：存档 + 负债 -->
+  <aside class="side left">
+    <div class="save-panel" id="savePanel">
+      <div class="save-bar" id="saveBar">
+        <span class="stitle">💾 存档系统</span>
+        <span class="toggle" id="saveToggle">展开 ▼</span>
+      </div>
+      <div class="save-content" id="saveContent">
+        <div class="save-slots" id="saveSlots"></div>
+      </div>
+    </div>
+
+    <div class="card" id="panelLoan" hidden>
+      <h2>负债</h2>
+      <div class="stats">
+        <div class="stat"><div class="k">贷款余额</div><div class="v" id="loanAmt" style="color:var(--warn)">-</div></div>
+        <div class="stat"><div class="k">今日利息（必付）</div><div class="v" id="loanInt" style="color:var(--red)">-</div></div>
+      </div>
+      <div class="chart-title" style="margin-top:8px">日利率 0.3%（借 1000 每天利息 3 块）。利息按在贷余额每日计收、利滚利，与经营好坏无关——借了不还，越欠越多。</div>
+    </div>
+    <div class="card">
+      <h2>剧情 <span class="tag">这条街正在发生的事</span></h2>
+      <div id="chEvents"><div class="ev"><span class="d">D0</span>世界已创建。</div></div>
+    </div>
+  </aside>
+
+  <!-- 中央主视图：6 个 pane -->
+  <main class="center">
+
+    <!-- ① 经营 -->
+    <section class="pane active" id="pane-op">
+      <div class="subtab">
+        <button class="stab active" data-sub="pane-op" data-view="bakery">面包店</button>
+        <button class="stab" data-sub="pane-op" data-view="store">门店</button>
+        <button class="stab" data-sub="pane-op" data-view="chain">产业链</button>
+        <button class="stab" data-sub="pane-op" data-view="market">市场行情</button>
+        <button class="stab" data-sub="pane-op" data-view="causal">经济因果链</button>
+      </div>
+
+      <div id="card-bakery" data-subpane="bakery">
+      <div class="card">
+        <h2>我的面包店 <span class="tag" id="chapterTag"></span></h2>
+        <div class="stats">
+          <div class="stat" id="statCash"><div class="k">现金 <button class="info-btn" id="btnInfoCash" type="button" title="现金和利润有什么区别？">?</button></div><div class="v" id="sCash">-</div></div>
+          <div class="stat" id="statPrice"><div class="k">当前定价</div><div class="v" id="sPrice">-</div></div>
+          <div class="stat" id="statProfit"><div class="k">今日利润 <button class="info-btn" id="btnInfoProfit" type="button" title="为什么今天利润涨了/亏了？">?</button></div><div class="v" id="sProfit" style="cursor:pointer" title="点击查看利润涨跌原因">-</div></div>
+          <div class="stat" id="statWorkers" hidden><div class="k">工人</div><div class="v" id="sWorkers">-</div></div>
+          <div class="stat" id="statBread" hidden>
+            <div class="k">面包库存</div>
+            <div class="v" id="sBread">-</div>
+            <div id="breadSub" style="font-size:11px;color:var(--muted);margin-top:2px">今日产出 - · 售出 -</div>
+          </div>
+          <div class="stat" id="statFlour"><div class="k">面粉库存 <button class="info-btn" id="btnInfoSell" type="button" title="每天卖出多少怎么算">?</button></div><div class="v" id="sFlour">-</div></div>
+        </div>
+
+        <div id="diag" hidden></div>
+
+        <div class="opgroup" id="opPrice">
+          <div class="row">
+            <span class="lab">定价</span>
+            <input type="range" id="priceRange" min="6" max="16" step="0.5" value="10">
+            <input type="number" id="priceInput" min="6" max="16" step="0.5" value="10" style="width:64px">
+            <button class="btn-sm primary" id="btnPrice">设价</button>
+          </div>
+          <div class="row" style="margin-bottom:0">
+            <span class="lab">成本</span>
+            <span id="costLine" style="font-size:12.5px;font-weight:600">每个面包 ≈ ¥-</span>
+            <button class="q hint-toggle" type="button" data-hint="costRule" aria-expanded="false" title="成本是怎么算出来的？">?</button>
+            <span id="costRule" class="hint-text" style="flex-basis:auto;font-size:11px;color:var(--muted)">= 面粉价 + 工资摊 5（工资60÷日产量12）</span>
+          </div>
+        </div>
+        <div class="opgroup" id="opFlour">
+          <div class="row">
+            <span class="lab">面粉</span>
+            <span class="lab" style="width:auto" id="flourPriceLab"></span>
+            <button class="btn-sm" data-flour="50">买50</button>
+            <button class="btn-sm" data-flour="120" data-big="1">买120</button>
+            <button class="btn-sm" data-flour="300" data-big="1">买300</button>
+            <button class="q hint-toggle" type="button" data-hint="convFlow" aria-expanded="false" title="面粉怎么变成面包？点开看转化链">?</button>
+          </div>
+          <div id="convFlow" class="hint-text" style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:11px;color:var(--muted);line-height:1.7">
+            <div>转化：面粉库存 <b id="cfFlour" style="color:var(--text)">-</b> →（工人×12/天）→ 今日烤出 <b id="cfMade" style="color:var(--text)">-</b>（耗面粉同数）→ 面包库存 <b id="cfBread" style="color:var(--text)">-</b></div>
+            <div style="margin-top:2px">1 面粉烤 1 面包；当天卖不掉的才进库存。</div>
+          </div>
+        </div>
+        <div class="opgroup" id="opWorkers" hidden>
+          <div class="row">
+            <span class="lab">用工</span>
+            <button class="btn-sm" data-hire="1">+1人</button>
+            <button class="btn-sm" data-hire="5">+5人</button>
+            <button class="btn-sm" data-fire="1">-1人</button>
+            <button class="btn-sm" data-fire="5">-5人</button>
+            <button class="q hint-toggle" type="button" data-hint="hireRuleText" aria-expanded="false" title="用工规则">?</button>
+            <span class="hint-text" id="hireRuleText" style="font-size:11px;color:var(--muted)">工资 60/人/日 · 每人烤 12 个 · 招聘次日到岗 · 裁员付遣散费 60/人</span>
+            <span id="hirePending" style="font-size:11px;color:var(--warn);font-weight:500"></span>
+          </div>
+        </div>
+        <div class="opgroup" id="opBank" hidden>
+          <div class="row">
+            <span class="lab">银行</span>
+            <button class="btn-sm" data-borrow="2000">借2000</button>
+            <button class="btn-sm" data-borrow="5000">借5000</button>
+            <input type="number" id="repayQty" placeholder="还款额" title="输入要还的金额，留空默认还 1000" style="width:76px">
+            <button class="btn-sm" id="btnRepay">还款</button>
+          </div>
+        </div>
+      </div>
+      </div><!-- /bakery -->
+
+      <!-- 关键词入口：点了才出抽屉；未解锁的章节面板入口自动隐藏（由下方脚本同步） -->
+      <div class="launchpad" id="launchPad">
+        <div class="lp-row"><span class="lp-t">经营</span>
+          <button class="lp" data-drawer="panelBranch" hidden>门店</button>
+          <button class="lp" data-drawer="panelChain" hidden>产业链</button>
+          <button class="lp" data-drawer="panelRival" hidden>竞争对手</button>
+          <button class="lp" data-drawer="panelDemand" hidden>需求曲线</button>
+          <button class="lp" data-drawer="panelPriceIndex" hidden>物价指数</button>
+          <button class="lp" data-drawer="panelMacro" hidden>宏观指标</button>
+          <button class="lp" data-drawer="panelCausal" hidden>因果链</button>
+        </div>
+        <!-- 国贸 = 全球贸易（世界贸易 / 运输发货） + 贸易福利分析。
+             原「国际 / 政策」两行已合并；「收支账户」「政策工具」两个入口移除。
+             注：#panelTrade / #panelPolicy 两张卡片仍留在 DOM 里 —— 章节门控
+             （story-ui 的 ALL_BLOCKS）与引擎绑定（fxRange / tariffRange /
+             polSpecific / polViews 等）继续按 id 访问，只是不再有可见入口。 -->
+        <div class="lp-row"><span class="lp-t">国贸</span>
+          <button class="lp" data-drawer="panelWorld" hidden>全球贸易</button>
+          <button class="lp" data-drawer="transportCard" hidden>运输发货</button>
+          <button class="lp" data-drawer="card-policy-welfare" hidden>贸易福利分析</button>
+        </div>
+        <div class="lp-row"><span class="lp-t">金融</span>
+          <button class="lp" data-drawer="panelFinance" hidden>资本市场</button>
+          <button class="lp" data-drawer="panelM" hidden>货币与银行</button>
+          <button class="lp" data-drawer="panelCrisis" hidden>系统性危机</button>
+        </div>
+      </div>
+
+      <div data-subpane="store" class="sub-hide">
+      <div class="card card--drawer" id="panelBranch" hidden>
+        <h2>门店经营 <span class="tag">指令5 · 从一家店长成区域龙头</span></h2>
+        <div class="stats">
+          <div class="stat"><div class="k">门店数</div><div class="v" id="storeCount" style="font-size:16px">1</div></div>
+          <div class="stat"><div class="k">中央厨房</div><div class="v" id="kitchenStatus" style="font-size:14px;color:var(--muted)">未建</div></div>
+          <div class="stat"><div class="k">单店固定成本</div><div class="v" id="perStoreFixed" style="color:var(--red)">-</div></div>
+          <div class="stat"><div class="k">建设中的店</div><div class="v" id="buildingCount" style="font-size:14px">0</div></div>
+        </div>
+        <div id="storeTip" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
+        <div class="opgroup" id="opBranch">
+          <div class="row">
+            <span class="lab">开新店</span>
+            <button class="btn-sm primary" id="btnOpenStore">投入 8000 开新店</button>
+            <span style="font-size:11px;color:var(--muted)">建设 3 天 · 营业后每天额外客流</span>
+          </div>
+          <div class="row">
+            <span class="lab">中央厨房</span>
+            <button class="btn-sm" id="btnCentralKitchen">建中央厨房 ¥6000</button>
+            <span style="font-size:11px;color:var(--muted)">≥2 店可建 · 集中烘焙摊薄固定成本</span>
+          </div>
+        </div>
+        <div class="chart-title" style="margin-top:8px">多开店能抢更多客人，但每家店都有固定成本。建中央厨房后，本地小厨房取消、改成「房租+配送」+ 一笔共享固定——门店越多，单店成本越低（规模经济）。只有 1 家店时中央厨房反而不划算。</div>
+      </div>
+      </div><!-- /store -->
+
+      <div data-subpane="chain" class="sub-hide">
+      <div class="card card--drawer" id="panelChain" hidden>
+        <h2>产业链 <span class="tag">指令4 · 小麦 → 面粉 → 面包 → 糕点</span></h2>
+        <div class="chain-prices">
+          <div class="cp"><span class="k">小麦价</span><b id="cWheat">-</b></div>
+          <div class="cp"><span class="k">面粉·外购</span><b id="cFlourM">-</b></div>
+          <div class="cp"><span class="k">面粉·自产</span><b id="cFlourS">-</b></div>
+          <div class="cp"><span class="k">糕点参考价</span><b id="cPastry">14</b></div>
+        </div>
+        <div class="chain-note" id="cSelfNote"></div>
+        <div class="facilities">
+          <div class="fac"><span class="fn">磨坊</span><span class="fs" id="facMill">未建</span><button class="fbtn" id="btnBuildMill" data-build="mill">建磨坊 ¥3000</button></div>
+          <div class="fac"><span class="fn">麦田</span><span class="fs" id="facFarm">未建</span><button class="fbtn" id="btnBuildFarm" data-build="farm">建麦田 ¥4000</button></div>
+          <div class="fac"><span class="fn">糕点线</span><span class="fs" id="facPastry">未建</span><button class="fbtn" id="btnBuildPastry" data-build="pastry">建糕点线 ¥3000</button></div>
+        </div>
+        <div class="chain-actions">
+          <div id="millActions" hidden>
+            <button class="abtn" data-millflour="20">自磨面粉 +20</button>
+            <span class="hint">自建磨坊后，用自磨代替外购（成本更低）</span>
+          </div>
+          <div id="pastryActions" hidden>
+            <button class="abtn" data-pastry="20">做糕点 +20（耗面包）</button>
+            <span class="hint">把面包精加工成糕点，卖更高价</span>
+          </div>
+        </div>
+        <div class="chain-intro">打通上游：自建磨坊/麦田能压低你的面粉成本（需一次性投入 + 每日固定成本）；糕点线把面包精加工卖更高价。注意——小麦涨价会沿链推高你的成本。</div>
+      </div>
+      </div><!-- /chain -->
+
+      <div data-subpane="causal" class="sub-hide">
+      <div class="card card--drawer" id="panelCausal">
+        <h2>经济因果链 <span class="tag">刚才发生了什么 · 你的操作如何改变整条街</span></h2>
+        <div class="causal" id="causalList"></div>
+      </div>
+      </div><!-- /causal -->
+
+      <div data-subpane="market" class="sub-hide">
+      <div class="card card--drawer" id="panelRival" hidden>
+        <h2>对手情报 <span class="tag">对面烘焙坊</span> <span class="badge warn" id="rivalState" style="display:none"></span></h2>
+        <div class="stats">
+          <div class="stat"><div class="k">对手定价</div><div class="v" id="rPrice">-</div></div>
+          <div class="stat"><div class="k">对手今日销量</div><div class="v" id="rSales">-</div></div>
+        </div>
+        <div class="rival-flex">
+          <span>我的销量 <b id="rMe">0</b></span>
+          <div class="grow rival-bar"><div class="fill" id="rBarMe" style="background:var(--brand);width:50%"></div></div>
+        </div>
+        <div class="rival-flex">
+          <span>对手销量 <b id="rRival">0</b></span>
+          <div class="grow rival-bar"><div class="fill" id="rBarRival" style="background:var(--warn);width:50%"></div></div>
+        </div>
+        <div id="rivalTip" class="rival-tip" hidden></div>
+      </div>
+
+      <div class="card card--drawer" id="panelDemand" hidden>
+        <h2>价格 vs 卖出数量 <span class="tag">每点=一天 · 绿线=需求曲线</span></h2>
+        <canvas id="chartDemand" width="640" height="150"></canvas>
+        <div class="chart-title">横轴：定价 · 纵轴：卖出面包数。绿线=理论需求曲线（市场在这个价格想要多少，价↓量↑）；红点=你当天实际卖出。红点落在绿线下方，说明你烤得不够多（被产能/对手分走），下一章招人就能补上。</div>
+      </div>
+
+      <div class="card card--drawer" id="panelPriceIndex" hidden>
+        <h2>物价水平 <span class="tag">全街面包的平均价格（起点=100）</span></h2>
+        <canvas id="chartPI" width="640" height="130"></canvas>
+        <div class="chart-title">一句话：这条线往上爬，说明整条街的面包都在涨价——你的成本也会跟着涨，得跟着调价。</div>
+      </div>
+
+      <div class="card card--drawer" id="panelMacro" hidden>
+        <h2>经济周期仪表盘 <span class="badge" id="macroPhaseBadge">复苏</span></h2>
+        <div class="macro-intro" id="macroIntro">📌 从第 7 章起你才看得到整条街的「体温计」。前面几章你借钱、招人攒下的宏观局面，都反映在这里——它是你之前每一步经营的总结果。</div>
+        <div class="stats">
+          <div class="stat"><div class="k">物价同比</div><div class="v" id="mInflation">-</div></div>
+          <div class="stat"><div class="k">失业率</div><div class="v" id="mUnemployment">-</div></div>
+          <div class="stat"><div class="k">信贷增速</div><div class="v" id="mCredit">-</div></div>
+          <div class="stat"><div class="k">日利率</div><div class="v" id="mRate">-</div></div>
+        </div>
+        <div class="macro-mult" id="mMult"></div>
+        <div class="influence-box">
+          <div class="ih"><span class="t">我的系统影响力</span><b id="mInfluenceVal">0%</b></div>
+          <div class="bar"><div class="bar-fill" id="mInfluenceBar"></div></div>
+          <div class="tip" id="mInfluenceTip">你一家就占全街 0% 的生意，你涨价大家跟着涨。</div>
+        </div>
+        <canvas id="chartMacro" width="640" height="170"></canvas>
+        <div class="chart-title">周期五阶段：复苏 → 繁荣 → 过热 → 衰退 → 萧条。你借钱、招人、涨价，都在给这条街「加温」；经济温度反过来决定你的生意好做还是难做。下面四条线就是这条街的体温计。</div>
+      </div>
+      </div><!-- /market -->
+    </section>
+
+    <!-- ② 国际收支（收支账户 / 全球贸易 / 运输） -->
+    <section class="pane" id="pane-trade">
+      <div class="subtab">
+        <button class="stab active" data-sub="pane-trade" data-view="world">全球贸易</button>
+        <button class="stab" data-sub="pane-trade" data-view="transport">运输发货</button>
+      </div>
+
+      <div class="card card--drawer" id="panelTrade" data-subpane="pol" hidden>
+        <h2>国际贸易 · 收支账户 <span class="tag">第 9 章解锁</span></h2>
+        <div class="row" style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+          <span class="lab" style="width:44px;color:var(--muted);font-size:12px">汇率</span>
+          <input type="range" id="fxRange" min="5" max="11" step="0.1" value="7" style="flex:1">
+          <span id="fxLab" style="min-width:52px;text-align:right;font-weight:700">7.0</span>
+        </div>
+        <div class="row" style="display:flex;align-items:center;gap:6px">
+          <span class="lab" style="width:44px;color:var(--muted);font-size:12px">关税</span>
+          <input type="range" id="tariffRange" min="0" max="0.4" step="0.01" value="0" style="flex:1">
+          <span id="tariffLab" style="min-width:48px;text-align:right;font-weight:700">0%</span>
+        </div>
+        <div class="chart-title" style="margin-top:4px">贬值(数字变大)=出口多进口贵；关税↑=进口变少。详细玩法在自由沙盘。</div>
+      </div>
+
+      <div class="card sub-hide card--drawer" id="panelWorld" data-subpane="world" hidden>
+        <h2>🌍 全球贸易 · 多国世界 <span class="tag">指令6</span></h2>
+        <div class="opgroup" style="margin-top:0;padding-top:0;border-top:none">
+          <div class="row" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="lab" style="width:auto;font-size:12px">国家</span>
+            <select id="wCountry" style="width:auto"></select>
+            <span class="lab" style="width:auto;font-size:12px">商品</span>
+            <select id="wGood" style="width:auto">
+              <option value="wheat">小麦</option><option value="flour">面粉</option>
+              <option value="bread">面包</option><option value="pastry">糕点</option>
+            </select>
+            <span class="lab" style="width:auto;font-size:12px">数量</span>
+            <input id="wQty" type="number" value="50" min="1" style="width:64px">
+          </div>
+          <div class="row" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+            <button id="btnExport" class="btn-sm primary" style="width:auto">出口（发货在途）</button>
+            <button id="btnImport" class="btn-sm" style="width:auto">进口（下单在途）</button>
+            <button id="btnBuildFactory" class="btn-sm" style="width:auto">在该国建厂（海外投资）</button>
+          </div>
+          <div class="chart-title" id="worldHint" style="margin-top:4px">出口面包/糕点赚外汇；进口便宜原料降本；在比较优势国建厂享产地折扣 + 每日汇回利润。</div>
+        </div>
+        <div class="chart-title">4 个贸易伙伴国各有禀赋，比较优势自发涌现：🌾利穗国(资源·小麦) 👷丰工国(劳动·面包) 🏭锐造国(资本·面包) 💡智造国(技术·糕点)。在哪国建厂更划算？运价/关税/汇率真实生效，货物在途 N 天。</div>
+        <!-- 活地图（ch9 简化版：仅海运，成本查询归「运输」） -->
+        <div id="worldMapWrap">
+          <div id="worldMapLayout" class="world-map-layout">
+            <svg id="worldMap" viewBox="0 0 640 380" role="img" aria-label="世界经济拓扑地图"></svg>
+            <aside id="mapSidePanel" class="map-side-panel"></aside>
+          </div>
+        </div>
+        <details id="worldListWrap">
+          <summary>▶ 全部国家 × 全部商品参考表</summary>
+          <div id="worldCountries" class="world-countries"></div>
+        </details>
+        <div class="chart-title" style="margin-top:10px">🚢 在途货（六环贸易链：报价→汇率+关税→运输在途→到港→结算→BOP）</div>
+        <div id="worldShipments" class="world-shipments"></div>
+        <div class="chart-title" style="margin-top:10px">📊 国际收支平衡表（BOP，三账户恒等 CA+KA+ΔR=0）</div>
+        <div id="worldBop" class="world-bop"></div>
+      </div>
+
+      <div class="card sub-hide card--drawer" id="transportCard" data-subpane="transport" hidden>
+        <h2>🚢 运输 · 各国运费与到岸价 <span class="tag">指令6 · M3</span></h2>
+        <div class="chart-title">查询 4 个伙伴国各商品的真实运输价格：先选运输方式（海/陆/空），再选国家，实时显示该方式 × 该国 × 各商品的 FOB / 单位运费 / 单位关税 / CIF / 在途天数。运价指数 / 汇率 / 关税随政策与宏观实时变动。</div>
+
+        <!-- ① 运输方式（海 / 陆 / 空） -->
+        <div id="modePicker" class="mode-picker"></div>
+
+        <!-- ② 目的地（亲密度分类 chips + 国家列表） -->
+        <div id="countryPicker" class="country-picker"></div>
+
+        <!-- ③ 实时成本表 -->
+        <div id="liveCost" class="live-cost"></div>
+
+        <!-- ④ 确认发货（真实下单：把报价变成在途货；口径与引擎结算一致，所见即所付） -->
+        <div id="shipAction" class="ship-action"></div>
+
+        <!-- 折叠：原「全部国家 × 全部商品」参考表 -->
+        <details id="fullTableWrap">
+          <summary>▶ 查看「全部国家 × 全部商品」参考表</summary>
+          <div id="transportGrid" class="transport-grid"></div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ③ 政策 -->
+    <section class="pane" id="pane-policy">
+      <div class="subtab">
+        <button class="stab active" data-sub="pane-policy" data-view="welfare">贸易福利分析</button>
+      </div>
+
+      <div class="card card--drawer" id="panelPolicy" data-subpane="tools" hidden>
+        <h2>⚖️ 政策实验台 <span class="tag">指令7 · M4</span></h2>
+        <div class="chart-title">把世界当成实验室：调关税 / 配额 / 补贴 / 利率 / 财政，实时看贸易流量与福利（消费者剩余·生产者剩余·政府收入·无谓损失）怎么变。四种视角切换，理解「谁受益、谁受损」。</div>
+        <div class="pol-views" id="polViews">
+          <button data-view="observer" class="active">观察者</button>
+          <button data-view="firm">企业</button>
+          <button data-view="gov">政府</button>
+          <button data-view="cb">央行</button>
+        </div>
+        <div class="pol-banner" id="polBanner">观察者视角：综合看全部政策对经济的整体影响。</div>
+
+        <div class="pol-group">
+          <h3>🌐 贸易政策工具箱</h3>
+          <!-- 从价税滑块已随「贸易福利分析」搬到该卡片内（id 仍是 polTariff，引擎唯一入口） -->
+          <div class="pol-row"><label>从量税(每件)</label><input id="polSpecific" type="number" min="0" value="0"><span class="val">¥</span></div>
+          <div class="pol-row"><label>进口配额</label><input id="polQuota" type="number" min="0" value="0"><span class="val">件</span></div>
+          <div class="pol-row"><label>出口补贴(每件)</label><input id="polExportSub" type="number" min="0" value="0"><span class="val">¥</span></div>
+          <div class="pol-row"><label>非关税壁垒</label><input id="polNtb" type="number" min="0" value="0"><span class="val">¥/件</span></div>
+          <div class="pol-row"><label>贸易协定</label>
+            <select id="polAgreement">
+              <option value="none">无协定</option>
+              <option value="fta">自贸协定(互免关税)</option>
+              <option value="union">关税同盟(共同对外关税)</option>
+            </select>
+          </div>
+          <div class="pol-row"><label>反倾销调查</label><input id="polAnti" type="checkbox"><span class="val">对非优势国加税</span></div>
+        </div>
+
+        <div class="pol-group" id="polGroupMacro">
+          <h3>🏛️ 政府 / 央行视角</h3>
+          <div class="pol-row"><label>政策利率</label><input id="polRate" type="range" min="0" max="0.05" step="0.001"><span class="val" id="polRateV">0.3%</span></div>
+          <div class="pol-row"><label>存款准备金率</label><input id="polReserve" type="range" min="0.05" max="0.30" step="0.01"><span class="val" id="polReserveV">10%</span></div>
+          <div class="pol-row"><label>财政支出(每日)</label><input id="polFiscal" type="number" min="0" value="0"><span class="val">¥</span></div>
+          <div class="pol-row"><label>产业补贴(每工)</label><input id="polIndSub" type="number" min="0" value="0"><span class="val">¥/工</span></div>
+          <div class="pol-row"><label>泰勒规则</label><input id="polTaylor" type="checkbox"><span class="val">自动加息抗通胀</span></div>
+        </div>
+
+        <div class="pol-actions">
+          <button id="btnResetPolicy" class="btn-sm" style="width:auto">重置全部政策</button>
+        </div>
+      </div>
+
+      <!-- 宏观调控：国内财政/货币政策（初始化时 JS 把 #polGroupMacro 搬进来） -->
+<div class="card sub-hide card--drawer" id="panelMacroCtrl" hidden>
+  <h2>🏛️ 宏观调控 · 财政与货币</h2>
+  <div class="chart-title">利率、存款准备金、财政支出、产业补贴属于<b>国内宏观政策</b>，与关税等国际贸易工具分开管理。</div>
+</div>
+
+<!-- 荣誉墙：6 枚阶段勋章进度（medals-ui.js 填充） -->
+<div class="card sub-hide card--detail" id="medalWall"></div>
+
+<!-- 贸易福利分析：完整复刻答辩演示页（关税滑块 + 哈伯格三角 + 六项读数 + 一键重置 + 分步教学） -->
+<div class="card sub-hide card--drawer" id="card-policy-welfare" data-subpane="welfare" hidden>
+        <h2>⚖️ 贸易福利分析 · 哈伯格三角 <span class="tag">与答辩演示同款</span></h2>
+
+        <div class="wf-head">
+          <span class="wf-sub">局部均衡福利模型 · 数字全部来自引擎 PolicyBench.welfare()</span>
+          <button class="wf-reset" id="btnResetWelfare" type="button">↺ 一键重置（关税归 0）</button>
+        </div>
+
+        <div class="wf-sliderbar">
+          <span class="wf-lab">关税税率</span>
+          <input id="polTariff" type="range" min="0" max="0.5" step="0.01" value="0" aria-label="关税税率">
+          <span class="wf-rate" id="polTariffV">0%</span>
+        </div>
+
+        <div class="wf-chartbox" id="wfDiagram"></div>
+
+        <div class="wf-datastrip">
+          <div><span>世界价 Pw</span><b id="wfPw">—</b></div>
+          <div><span>国内价 Pt</span><b id="wfPd">—</b></div>
+          <div><span>进口量</span><b id="wfM">—</b></div>
+          <div><span>政府收入</span><b id="wfGov">—</b></div>
+          <div><span>无谓损失</span><b id="wfDwl">—</b></div>
+          <div><span>消费者剩余</span><b id="wfCs">—</b></div>
+        </div>
+
+        <div class="wf-goodrow">
+          <label>分析商品</label>
+          <select id="polGood" style="width:auto">
+            <option value="wheat">小麦</option><option value="flour">面粉</option>
+            <option value="bread" selected>面包</option><option value="pastry">糕点</option>
+          </select>
+          <span class="wf-hint">默认面包（与答辩演示一致）</span>
+        </div>
+
+        <p class="wf-foot">
+          拖动关税滑块 → 图表<b>实时重绘</b>（无动画）；松手后底部弹出入口，可基于<b>当前这一张图</b>进入
+          <b>分步教学</b>（需求曲线 → 本土供给 → 自由贸易均衡 → 税后价格线 → 差额区域 → 哈伯格三角）。
+          教学期间滑块锁定，结束后自动解锁。
+        </p>
+      </div>
+    </section>
+
+    <!-- ④ 金融 -->
+    <section class="pane" id="pane-fin">
+      <div class="subtab">
+        <button class="stab active" data-sub="pane-fin" data-view="cap">资本市场</button>
+        <button class="stab" data-sub="pane-fin" data-view="bank">货币与银行</button>
+        <button class="stab" data-sub="pane-fin" data-view="crisis">系统性危机</button>
+      </div>
+
+      <div class="card card--drawer" id="panelFinance" data-subpane="cap" hidden>
+        <h2>💹 资本市场 <span class="tag">指令8 · M5</span></h2>
+        <div class="chart-title">把面包店做成「巨头」的三种玩法：上市募股、发债借钱、并购对手。市占率越高定价权越强（垄断加价）；开启反垄断可压制巨头、罚没超额利润。</div>
+        <div class="fin-readout" id="finReadout"></div>
+        <div class="fin-sep">① 上市募资（股权融资：居民→企业，不增不减货币）</div>
+        <div class="fin-row"><label>发行股数</label><input id="ipoShares" type="number" min="1" value="100"><label>每股¥</label><input id="ipoPrice" type="number" min="1" value="10"></div>
+        <div class="fin-actions"><button id="btnIPO" class="btn-sm" style="width:auto">上市募资</button></div>
+        <div class="fin-sep">② 发行债券（债权融资：每日按票息付息）</div>
+        <div class="fin-row"><label>本金¥</label><input id="bondPrincipal" type="number" min="1" value="2000"><label>票息%</label><input id="bondCoupon" type="number" min="0" max="20" value="8"></div>
+        <div class="fin-actions"><button id="btnBond" class="btn-sm" style="width:auto">发行债券</button></div>
+        <div class="fin-sep">③ 并购对手（接管其现金与经营资产，溢价付给居民）</div>
+        <div class="fin-row"><label>目标</label><select id="mnaTarget"></select><label>溢价¥</label><input id="mnaPremium" type="number" min="0" value="1000"></div>
+        <div class="fin-actions"><button id="btnMNA" class="btn-sm" style="width:auto">并购</button></div>
+        <div class="fin-sep">④ 市场势力 / 反垄断</div>
+        <div class="fin-row"><label>反垄断</label><input id="antitrustOn" type="checkbox"><span class="val" id="antitrustLab">关闭</span></div>
+        <div class="fin-row"><label>干预阈值</label><input id="antitrustThr" type="range" min="0.1" max="0.9" step="0.05" value="0.4"><span class="val" id="antitrustThrV">40%</span></div>
+        <div class="fin-actions"><button id="btnExportCSV" class="btn-sm" style="width:auto">⬇ 导出逐日快照 CSV</button></div>
+      </div>
+
+      <div class="card sub-hide card--drawer" id="panelM" data-subpane="bank" hidden>
+        <h2>货币总量 M <span class="badge" id="bankMood">银行情绪：正常</span></h2>
+        <canvas id="chartM" width="640" height="130"></canvas>
+        <div class="chart-title">一句话：这条线往上走，说明街上的钱变多了（东西会变贵）；往下走，钱在变少（生意变难）。借钱 → 钱变多；还贷/坏账 → 钱变少。</div>
+      </div>
+
+      <div class="card sub-hide card--drawer" id="panelCrisis" data-subpane="crisis" hidden>
+        <h2>🌐 系统性危机与跨国传染 <span class="tag">指令8 · M5</span></h2>
+        <div class="chart-title">银行 / 货币 / 债务危机会沿「贸易通道」与「金融通道」跨国传染。危机只改参数（运价·汇率·伙伴风险），不创造或消灭货币，货币守恒天然成立。</div>
+        <div class="crisis-state" id="crisisState"></div>
+        <div class="crisis-chan">
+          <div class="crisis-box"><h3>🚢 贸易通道 · 全球运价指数</h3><div class="big" id="crisisFreight">1.00</div><div>危机时飙升 → 各国进口成本普涨</div></div>
+          <div class="crisis-box"><h3>💱 金融通道 · 本币贬值压力</h3><div class="big" id="crisisFx">7.0</div><div>浮动汇率下，伙伴国风险推低本币</div></div>
+        </div>
+        <div class="partner-list" id="crisisPartners"></div>
+        <div class="crisis-box" style="margin-top:8px"><h3>📡 危机播报</h3><div id="crisisEvents" style="font-size:12px;max-height:90px;overflow:auto"></div></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 右轻量面板：任务 + 剧情 -->
+  <aside class="side right">
+    <div class="card">
+      <h2>本章任务 <span class="tag" id="goalTime"></span></h2>
+      <div id="goalText" style="font-size:13.5px;font-weight:600;line-height:1.6;margin-bottom:6px"></div>
+      <div id="goalRows"></div>
+      <div class="tip" id="goalTip"></div>
+      <div class="goal-more">
+        <button class="q hint-toggle" id="goalTipMore" type="button" data-hint="goalTipDeep"
+                aria-expanded="false" title="这一章的完整攻略" hidden>?</button>
+        <button class="btn-sm" id="goalAskAI" type="button" title="直接问 AI 助教：这章怎么玩" hidden>问 AI</button>
+      </div>
+      <div id="goalTipDeep" class="hint-text" style="margin-top:6px"></div>
+    </div>
+  </aside>
+
+</div>
+
+<!-- ============ 底部功能栏 ============ -->
+<nav class="bottomtab" id="bottomTab">
+  <button class="tab active" data-pane="pane-op">① 经营<span class="dot"></span></button>
+  <button class="tab" data-pane="pane-trade" disabled>② 国贸<span class="dot"></span></button>
+  <button class="tab" data-pane="pane-policy" disabled>③ 政策（已并入国贸）<span class="dot"></span></button>
+  <button class="tab" data-pane="pane-fin" disabled>④ 金融<span class="dot"></span></button>
+</nav>
+
+<footer>每章一条经济学规律 · 全程守恒</footer>
+
+<div id="toast"></div>
+<div id="overlay"><div class="box">
+  <div class="ov-who" id="ovWho" hidden><span id="ovAvatar" class="ov-av"></span><b>07</b><span class="ov-who-tag">你的向导</span></div>
+  <div class="kicker" id="ovKicker"></div>
+  <h3 id="ovTitle"></h3>
+  <div class="body" id="ovBody"></div>
+  <details id="ovDeep" hidden><summary>想深挖？点开看看背后的故事</summary><p id="ovDeepText"></p></details>
+  <div class="replay" id="ovReplay" hidden><div class="rt">刚才发生了什么（逐日时间线）</div><div id="ovReplayRows"></div></div>
+  <div class="actions"><button class="primary" id="ovBtn">继续</button></div>
+</div></div>
+
+<div id="infoPopup"><div class="box">
+  <h3 id="infoTitle">每天卖出多少，是怎么算的？</h3>
+  <div class="body" id="infoBody"></div>
+  <div class="actions"><button class="primary" id="infoClose">知道了</button></div>
+</div></div>
+
+<!-- 理论解释弹窗（部件③） -->
+<div id="theoryPopup"><div class="tp-card">
+  <div class="tp-kicker">📖 课本理论 · <span id="tpBook"></span></div>
+  <h3 id="tpTitle"></h3>
+  <p id="tpExplain"></p>
+  <details id="tpDeep"><summary>深挖</summary><div id="tpDeepText"></div></details>
+  <div class="tp-actions">
+    <button id="tpMute">不再提示此类</button>
+    <button id="tpOk" class="primary">知道了</button>
+  </div>
+</div></div>
+
+<script src="js/engine/rng.js"></script>
+<script src="js/engine/ledger.js"></script>
+<script src="js/engine/firm.js"></script>
+<script src="js/engine/market.js"></script>
+<script src="js/engine/ai.js"></script>
+<script src="js/engine/bank.js"></script>
+<script src="js/engine/macro.js"></script>
+<script src="js/engine/world.js"></script>
+<script src="js/engine/policy.js"></script>
+<script src="js/engine/tariff-teach.js"></script>
+<script src="js/ui/tariff-teach-ui.js"></script>
+<script src="js/engine/finance.js"></script>
+<script src="js/engine/crisis.js"></script>
+<script src="js/engine/theory.js"></script>
+<script src="js/engine/review.js"></script>
+<script src="js/engine/medals.js"></script>
+<script src="js/engine/engine.js"></script>
+<script src="js/engine/decision-log.js"></script>
+<script src="js/scenario/story.js"></script>
+<script src="js/engine/save-system.js"></script>
+<script src="js/ui/story-ui.js"></script>
+<script src="js/ui/theory-popup.js"></script>
+<script>window.__WORLD_MAP_OPTS = { modeLock: 'sea' };</script>
+<script src="js/ui/world-map.js"></script>
+<script src="transport.js"></script>
+<script>
+/* 三档切换：新手村自动存档（切档时保存，回来可恢复） */
+window.__MODE_ID = 'story';
+window.__autosave = () => {
+  if (window.__storyAutosave) window.__storyAutosave();
+  // 从新手村切走 = 老玩家（无论链接还是 ⇄ 档位）→ 沙盘 6 tab 全解锁
+  try { localStorage.setItem('gp_sandbox_force_unlock', '1'); } catch (e) {}
+};
+window.__restoreHint = (showBar) => {
+  try {
+    const d = JSON.parse(localStorage.getItem('gp_story_autosave') || 'null');
+    if (!d || !d.engine) return;
+    const day = d.engine && d.engine.day != null ? d.engine.day : 0;
+    showBar('检测到上次新手村进度（第 ' + day + ' 天）', () => {
+      if (window.__storyRestore) window.__storyRestore();
+      localStorage.removeItem('gp_story_autosave');
+    });
+  } catch (err) { /* 忽略 */ }
+};
+/* 从新手村进入自由沙盘 = 老玩家（无视 gp_story_progress，自由沙盘.html 直接 6 tab 全解锁） */
+document.querySelectorAll('a[href$="自由沙盘.html"]').forEach(a => {
+  a.addEventListener('click', () => { try { localStorage.setItem('gp_sandbox_force_unlock', '1'); } catch (e) {} });
+});
+</script>
+<script src="js/ui/mode-switch.js"></script>
+<script src="js/ui/deeplink.js"></script>
+<script>
+/* B：子页签切换（tab 套 tab，纯 DOM 显隐，不动 hidden、不碰引擎/UI 逻辑）
+   - 若目标子视图仍被章节门控（内部所有卡片 hidden），则忽略点击并置灰，避免空白 */
+(function(){
+  const stabs = Array.from(document.querySelectorAll('.stab'));
+  function accessible(s){
+    const wrapper = document.querySelector('#' + s.dataset.sub + ' [data-subpane="' + s.dataset.view + '"]');
+    if (!wrapper) return false;
+    const cards = Array.from(wrapper.children).filter(c => c.classList && c.classList.contains('card'));
+    if (!cards.length) return !wrapper.hidden;
+    return cards.some(c => !c.hidden);
+  }
+  function syncLock(){
+    stabs.forEach(s => s.classList.toggle('locked', !accessible(s)));
+  }
+  stabs.forEach(s => {
+    s.addEventListener('click', () => {
+      const sub = s.dataset.sub, view = s.dataset.view;
+      if (!accessible(s)) return; // 章节未解锁 → 不改变
+      const panes = Array.from(document.querySelectorAll('#' + sub + ' [data-subpane]'));
+      document.querySelectorAll('.stab[data-sub="' + sub + '"]').forEach(x => x.classList.toggle('active', x === s));
+      panes.forEach(c => c.classList.toggle('sub-hide', c.dataset.subpane !== view));
+      if (view === 'transport' && window.__renderTransport) window.__renderTransport();
+    });
+  });
+  // 监听卡片 hidden 变化（章节推进时由 story-ui.js 控制）→ 刷新锁定态
+  const watched = new Set();
+  stabs.forEach(s => {
+    const wrapper = document.querySelector('#' + s.dataset.sub + ' [data-subpane="' + s.dataset.view + '"]');
+    if (!wrapper) return;
+    Array.from(wrapper.children).filter(c => c.classList && c.classList.contains('card')).forEach(c => watched.add(c));
+  });
+  watched.forEach(c => {
+    new MutationObserver(syncLock).observe(c, { attributes: true, attributeFilter: ['hidden'] });
+  });
+  syncLock();
+})();
+
+/* 底部 tab 切换 + 章节渐进式解锁（新增脚本，不改引擎/UI 逻辑）
+   - 锁定：观察 story-ui.js 管理的 panel.hidden 状态，解锁对应 tab
+   - 经营 tab 无门控，常驻可用；其余按所属面板显隐自动启用/禁用 */
+(function(){
+  const tabs = Array.from(document.querySelectorAll('#bottomTab .tab'));
+  const gate = {
+    'pane-trade':  ['panelTrade', 'panelWorld'],
+    'pane-policy': ['panelPolicy'],
+    'pane-fin':    ['panelFinance', 'panelM', 'panelCrisis']
+  };
+  function unlocked(pane){
+    const ids = gate[pane];
+    if (!ids) return true; // ① 经营 无门控
+    return ids.some(id => { const el = document.getElementById(id); return el && !el.hidden; });
+  }
+  function sync(){
+    tabs.forEach(t => {
+      const pane = t.dataset.pane;
+      const on = unlocked(pane);
+      const wasDisabled = t.disabled;
+      t.disabled = !on;
+      if (on && wasDisabled) t.classList.add('alert'); // 新解锁 → 红点提示
+    });
+  }
+  function activate(pane){
+    const tab = tabs.find(t => t.dataset.pane === pane);
+    if (!tab || tab.disabled) return;
+    tabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    tab.classList.remove('alert');
+    document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+    const el = document.getElementById(pane);
+    if (el) el.classList.add('active');
+  }
+  tabs.forEach(t => t.addEventListener('click', () => activate(t.dataset.pane)));
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+    if (document.getElementById('overlay') &&
+        document.getElementById('overlay').style.display === 'flex') return; // 剧本弹层开启时不抢按键
+    const m = e.key.match(/^[1-4]$/);
+    if (m) { e.preventDefault(); activate(tabs[+m[0]-1].dataset.pane); }
+  });
+  // 监听 panel 的 hidden 变化（章节推进时由 story-ui.js 控制）
+  const watched = new Set();
+  Object.values(gate).forEach(ids => ids.forEach(id => watched.add(id)));
+  watched.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  });
+  sync(); // 初始对齐（story-ui.js 已设置好 hidden 状态）
+})();
+</script>
+
+<!-- 抽屉配套 DOM：必须在脚本之前，否则 getElementById 拿到 null，按钮永远不显示 -->
+<div id="drawerMask"></div>
+<button id="drawerClose" type="button" aria-label="关闭详情" title="关闭（也可按 Esc 或点面板外）">✕</button>
+<div id="drawerGrip" title="左右拖动调整宽度" role="separator" aria-orientation="vertical"></div>
+
+<script>
+/* ============================================================
+ * 单页决策台 · 抽屉交互（新手村版，与自由沙盘同源）
+ * 中央只留「本期决策」；其余面板走右侧抽屉，打开时主页面高度与滚动位置不变。
+ * 额外职责：新手村有七章渐进解锁，未解锁面板的关键词入口不显示（由 hidden 同步）。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var pad = document.getElementById('launchPad');
+  var mask = document.getElementById('drawerMask');
+  var closeBtn = document.getElementById('drawerClose');
+  var grip = document.getElementById('drawerGrip');
+  var current = null;
+  var drawerW = 660;
+  var W_MIN = 340, W_MAX_RATIO = 0.96;
+
+  function setDrawerWidth(w) {
+    var max = Math.max(W_MIN, Math.round(window.innerWidth * W_MAX_RATIO));
+    w = Math.max(W_MIN, Math.min(w, max));
+    drawerW = w;
+    document.documentElement.style.setProperty('--drawer-w', w + 'px');
+    if (grip) grip.style.right = (w - 12) + 'px';
+    return w;
+  }
+  function setChrome(on) {
+    if (mask) mask.classList.toggle('open', on);
+    if (closeBtn) closeBtn.classList.toggle('open', on);
+    if (grip) grip.classList.toggle('open', on);
+  }
+  function closeDrawer() {
+    if (current) { current.classList.remove('open'); current = null; }
+    setChrome(false);
+    if (pad) Array.prototype.forEach.call(pad.querySelectorAll('.lp.on'), function (b) { b.classList.remove('on'); });
+  }
+  function openDrawer(id) {
+    var card = document.getElementById(id);
+    if (!card) return;
+    if (current && current !== card) current.classList.remove('open');
+    current = card;
+    card.removeAttribute('hidden');   /* 章节门控遗留的 hidden 会挡住抽屉 */
+    card.classList.add('open');
+    setChrome(true);
+    setDrawerWidth(drawerW);
+    card.scrollTop = 0;
+    try { window.dispatchEvent(new Event('resize')); } catch (err) { /* 忽略 */ }
+  }
+
+  /* 章节解锁同步：面板 hidden 一变，对应关键词入口就跟着出现/消失 */
+  function syncGates() {
+    if (!pad) return;
+    Array.prototype.forEach.call(pad.querySelectorAll('.lp'), function (b) {
+      var card = document.getElementById(b.getAttribute('data-drawer') || '');
+      if (!card) { b.hidden = true; return; }
+      b.hidden = !!card.hidden;
+    });
+  }
+  if (pad) {
+    Array.prototype.forEach.call(pad.querySelectorAll('.lp'), function (b) {
+      var card = document.getElementById(b.getAttribute('data-drawer') || '');
+      if (!card) return;
+      /* hidden 由 story-ui.js 动态增删，用 MutationObserver 跟着变 */
+      new MutationObserver(syncGates).observe(card, { attributes: true, attributeFilter: ['hidden'] });
+    });
+    pad.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.lp');
+      if (!b) return;
+      var willOpen = !b.classList.contains('on');
+      closeDrawer();
+      if (willOpen) { b.classList.add('on'); openDrawer(b.getAttribute('data-drawer')); }
+    });
+    syncGates();
+  }
+  if (mask) mask.addEventListener('click', closeDrawer);
+  if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var t = e.target;
+    if (t && /input|textarea|select/i.test(t.tagName || '')) return;
+    closeDrawer();
+  });
+
+  /* ===== 拖动左缘金线调宽（鼠标 + 触屏）===== */
+  var dragging = false;
+  function dragStart(e) { if (!current) return; dragging = true; if (grip) grip.classList.add('dragging'); document.body.classList.add('drawer-resizing'); if (e.cancelable) e.preventDefault(); }
+  function dragMove(e) {
+    if (!dragging) return;
+    var x = (e.touches && e.touches[0]) ? e.touches[0].clientX : e.clientX;
+    setDrawerWidth(window.innerWidth - x);
+    if (e.cancelable) e.preventDefault();
+  }
+  function dragEnd() {
+    if (!dragging) return;
+    dragging = false;
+    if (grip) grip.classList.remove('dragging');
+    document.body.classList.remove('drawer-resizing');
+    try { window.dispatchEvent(new Event('resize')); } catch (err) { /* 忽略 */ }
+  }
+  if (grip) {
+    grip.addEventListener('mousedown', dragStart);
+    grip.addEventListener('touchstart', dragStart, { passive: false });
+  }
+  window.addEventListener('mousemove', dragMove);
+  window.addEventListener('touchmove', dragMove, { passive: false });
+  window.addEventListener('mouseup', dragEnd);
+  window.addEventListener('touchend', dragEnd);
+  window.addEventListener('touchcancel', dragEnd);
+  window.addEventListener('resize', function () { if (current) setDrawerWidth(drawerW); });
+
+  window.__gpOpenDrawer = openDrawer;   /* 供剧情/AI 直接唤起某个面板 */
+  window.__gpCloseDrawer = closeDrawer;
+})();
+</script>
+
+<script>
+/* 行内说明折叠：默认收起，点旁边问号才展开（主页面不堆文字） */
+(function () {
+  'use strict';
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.hint-toggle');
+    if (!btn) return;
+    var target = document.getElementById(btn.getAttribute('data-hint') || '');
+    if (!target) return;
+    var on = target.classList.toggle('on');
+    btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+  });
+
+  /* 任务卡「问 AI」：直接把这一章的困惑送给 AI 助教（没 Key 也能拿到本章攻略） */
+  var askBtn = document.getElementById('goalAskAI');
+  if (askBtn) {
+    askBtn.addEventListener('click', function () {
+      var A = window.GPAssistant;
+      if (!A || !A.askUI) return;
+      A.askUI('这一章我该怎么玩？');
+    });
+  }
+})();
+</script>
+
+<script src="js/ui/medals-ui.js"></script>
+<script src="js/ui/tree-nav.js"></script>
+<!-- 用户调研测试专用版本已整体迁到「调研版/」目录（调研版/新手村.html、调研版/自由沙盘.html）。
+     本页不再加载任何调研代码 —— 答辩展示版与调研版物理隔离、互不影响。 -->
+
+<script>
+/* ============================================================
+ * 新手村 · 贸易福利分析（与答辩演示页 / 自由沙盘同款，零改写复用）
+ *   js/engine/tariff-teach.js + js/ui/tariff-teach-ui.js 原样驱动：
+ *     · 初始 stage 3：只画供需曲线 + 世界价线（无哈伯格三角、无无谓损失）
+ *     · 模式 A：拖滑块实时重绘（无动画），松手弹出分步教学入口
+ *     · 模式 B：锁滑块 → 清空 → 6 步逐线绘制 + 逐句讲解 → 结束自动解锁
+ *     · 一键重置：关税归 0，回到初始层
+ *   关税滑块沿用 #polTariff（引擎唯一入口），拖动即同步 policy.tariffPct。
+ *   旧 #polDiagram / #polReadout 已随新卡移除 → story-ui.js 的旧绘制分支自动让位。
+ * ============================================================ */
+(function () {
+  'use strict';
+  var GOOD = 'bread';
+  var slider = document.getElementById('polTariff');
+  var rateEl = document.getElementById('polTariffV');
+  var dia = document.getElementById('wfDiagram');
+  var gSel = document.getElementById('polGood');
+  if (!slider || !dia) return;
+
+  if (!window.GP || !window.GP.TariffTeach || !window.GP.TariffTeachUI) {
+    dia.innerHTML = '<div style="padding:40px;text-align:center;color:#f87171">' +
+      '教学模块未加载：请确认 js/engine/tariff-teach.js 与 js/ui/tariff-teach-ui.js 存在。</div>';
+    return;
+  }
+
+  var PW = window.GP.TariffTeach.defaultPw(GOOD);
+  var api = null;
+
+  function el(id) { return document.getElementById(id); }
+  function buildModel() {
+    return window.GP.TariffTeach.model({ Pw: PW, good: GOOD, tariffPct: Number(slider.value) || 0 });
+  }
+  function num(n, v) { n.textContent = v; n.className = (v === 0 || v === '0') ? 'zero' : ''; }
+  function paintData() {
+    var wf = buildModel();
+    var t = Number(slider.value) || 0;
+    if (rateEl) rateEl.textContent = Math.round(t * 100) + '%';
+    if (el('wfPw')) el('wfPw').textContent = wf.Pw;
+    if (el('wfPd')) el('wfPd').textContent = wf.Pd;
+    if (el('wfM')) num(el('wfM'), wf.mT);
+    if (el('wfGov')) num(el('wfGov'), wf.govRev);
+    if (el('wfDwl')) {
+      if (wf.dwl === 0) { el('wfDwl').textContent = '0'; el('wfDwl').className = 'zero'; }
+      else { el('wfDwl').textContent = wf.dwl; el('wfDwl').className = 'hl'; }
+    }
+    if (el('wfCs')) num(el('wfCs'), wf.CS);
+  }
+  window.__gpPaintWelfare = paintData;   /* 供章节推进后手动刷新 */
+
+  api = window.GP.TariffTeachUI.init({
+    diagram: dia, slider: slider, toastBottom: '76px', stepHold: 1500,
+    initialStage: 3, getModel: buildModel
+  });
+
+  slider.addEventListener('input', paintData);
+  slider.addEventListener('change', paintData);
+
+  var rst = el('btnResetWelfare');
+  if (rst) rst.addEventListener('click', function () {
+    slider.value = '0';
+    /* 触发 story-ui.js 的 oninput → 同步引擎 policy.tariffPct（保持与答辩页一致的初始态） */
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+    slider.dispatchEvent(new Event('change', { bubbles: true }));
+    if (api) { try { api.stop(); api.toast.hide(); api.draw(3, -1); } catch (e) { /* 静默 */ } }
+    paintData();
+  });
+
+  if (gSel) gSel.addEventListener('change', function () {
+    GOOD = gSel.value || 'bread';
+    PW = window.GP.TariffTeach.defaultPw(GOOD);
+    if (api) { try { api.refresh(); } catch (e) { /* 静默 */ } }
+    paintData();
+  });
+
+  paintData();
+})();
+</script>
+
+<script>
+/* ============================================================
+ * 新手村 · 树状层级导航配置（与自由沙盘同一套）
+ * 说明：新手村是剧本制，卡片靠 hidden 属性做章节门禁，
+ *       因此 keepHidden:true —— 搬卡片时保留原有门禁，不提前暴露章节内容。
+ *       解锁取「勋章 OR 章节进度」并集，剧本走到一半不会被勋章挡住。
+ * ============================================================ */
+window.GP_TREE_NAV = {
+  container: 'main.center',
+  keepHidden: true,
+  // 章节兜底解锁：沿用原有的章节门槛（国贸≥9章、连锁≥5章、产业≥7章、资本≥11章）
+  alsoUnlocked: function (tabId) {
+    try {
+      if (localStorage.getItem('gp_sandbox_force_unlock')) return true;
+      var p = JSON.parse(localStorage.getItem('gp_story_progress') || 'null');
+      if (!p || typeof p.maxChapter !== 'number') return true; // 无进度 → 不额外限制
+      var need = { chain: 5, industry: 7, capital: 11, global: 9 };
+      if (need[tabId] == null) return true;
+      return p.maxChapter >= need[tabId];
+    } catch (e) { return true; }
+  },
+  tabs: [
+    { id:'home', label:'主页', icon:'\u{1F950}', medal:'startup', subs:[
+        { id:'bakery',  label:'面包店',     icon:'\u{1F950}', cards:['card-bakery'] },
+        { id:'loan',    label:'资金与借贷', icon:'\u{1F4B3}', cards:['panelLoan'] },
+        { id:'market',  label:'市场行情',   icon:'\u{1F4C8}', cards:['panelDemand','panelPriceIndex','panelRival'] },
+        { id:'causal',  label:'经济因果链', icon:'\u{1F517}', cards:['panelCausal'] },
+        { id:'macro',   label:'宏观指标',   icon:'\u{1F4CA}', cards:['panelMacro'] },
+        { id:'honor',   label:'荣誉墙',     icon:'\u{1F3C5}', cards:['medalWall'] }
+    ]},
+    { id:'chain', label:'连锁经营', icon:'\u{1F3EA}', medal:'chain', subs:[
+        { id:'store', label:'门店管理', icon:'\u{1F3EA}', cards:['panelBranch'] }
+    ]},
+    { id:'industry', label:'产业体系', icon:'\u{1F3ED}', medal:'industry', subs:[
+        { id:'chain', label:'产业链搭建', icon:'\u{1F3ED}', cards:['panelChain'] }
+    ]},
+    { id:'capital', label:'资本市场', icon:'\u{1F4B9}', medal:'capital', subs:[
+        { id:'cap',    label:'上市 / 发债 / 并购', icon:'\u{1F4B9}', cards:['panelFinance'] },
+        { id:'macro',  label:'宏观调控',           icon:'\u{1F3DB}\uFE0F', cards:['panelMacroCtrl'] },
+        { id:'bank',   label:'货币与银行',         icon:'\u{1F3E6}', cards:['panelM'] },
+        { id:'crisis', label:'系统性危机',         icon:'\u{1F6A8}', cards:['panelCrisis'] }
+    ]},
+    /* 国贸 = 全球贸易（世界贸易 / 运输发货） + 贸易福利分析。
+       收支账户与政策工具两块已移除；板块顺序：主页 / 连锁经营 / 产业体系 / 资本市场 / 国贸。 */
+    { id:'global', label:'国贸', icon:'\u{1F30D}', medal:'global', subs:[
+        { id:'trade',  label:'全球贸易', icon:'\u{1F30E}', level3:[
+            { id:'world', label:'世界贸易', icon:'\u{1F5FA}\uFE0F', cards:['panelWorld'] },
+            { id:'ship',  label:'运输发货', icon:'\u{1F6A2}', cards:['transportCard'] }
+        ]},
+        { id:'welfare', label:'贸易福利分析', icon:'\u2696\uFE0F', cards:['card-policy-welfare'] }
+    ]}
+  ]
+};
+(function(){
+  var g = document.getElementById('polGroupMacro');
+  var box = document.getElementById('panelMacroCtrl');
+  if (g && box && g.parentElement !== box) box.appendChild(g);
+  // 新手村是「章节按钮 → 开抽屉」的剧本模型，强行内联成页签会打断 12 章流程。
+  // 因此默认保持原流程不变；加 ?tree=1 可预览新的 5 Tab 树状架构。
+  if (window.GP && window.GP.TreeNav && /[?&]tree=1\b/.test(location.search)) {
+    window.GP.TreeNav.init(window.GP_TREE_NAV);
+  }
+})();
+</script>
+
+</body>
+</html>
